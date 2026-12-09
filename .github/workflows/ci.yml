@@ -37,11 +37,10 @@ jobs:
       - name: Build
         run: pnpm -r build
 
+      # The same script the pre-push hook runs (.husky/pre-push), so a type
+      # error is caught before it is pushed, not only here.
       - name: Check types
-        run: pnpm exec tsc --noEmit
-
-      - name: Check package types
-        run: pnpm -r --if-present typecheck
+        run: pnpm typecheck
 
       - name: Run workspace tests
         run: pnpm -r test

@@ -53,7 +53,8 @@ const englishOf = (value: Localized): string | undefined => {
 const withLanguages = (value: Localized, additions: Record<string, string | undefined>): Localized => {
   const entries = Object.entries(additions).filter(([, text]) => typeof text === 'string')
   if (entries.length === 0 || value === false || typeof value === 'function') return value
-  const base = typeof value === 'string' ? { en: value } : { ...(value ?? {}) }
+  const base: Record<string, string> =
+    typeof value === 'string' ? { en: value } : { ...(value ?? {}) }
   for (const [lang, text] of entries) base[lang] = text as string
   return base
 }

@@ -15,7 +15,9 @@
     "test:all": "pnpm -r test",
     "test:ci": "pnpm -r test",
     "test": "cd test-app && node tests/run-tests.js",
-    "test:imports": "cd test-app && node tests/test-imports.js"
+    "test:imports": "cd test-app && node tests/test-imports.js",
+    "typecheck": "tsc --noEmit && pnpm -r --if-present typecheck",
+    "check": "pnpm lint && pnpm -r build && pnpm typecheck && pnpm -r test"
   },
   "keywords": [
     "payloadcms",

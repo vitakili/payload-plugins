@@ -1,0 +1,6 @@
+# Runs what CI runs (.github/workflows/ci.yml) that can fail on code alone:
+# lint and the strict, repo-wide typecheck. A package's own tsconfig may be
+# looser than the root one, so checking only the package is not enough.
+# `pnpm check` adds the build and every test suite.
+pnpm lint
+pnpm typecheck

@@ -19,7 +19,7 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "strict": false
+    "strict": true
   },
   "include": ["src/**/*"],
   "exclude": ["node_modules", "dist", "tests", "test-field.ts", "validate-fields.js", "scripts"]

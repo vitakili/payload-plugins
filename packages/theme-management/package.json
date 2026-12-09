@@ -68,6 +68,7 @@
     "test:coverage:jest": "jest --coverage",
     "test:e2e": "playwright test",
     "lint": "eslint src",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint:fix": "eslint --fix --ext .ts,.tsx src",
     "release": "standard-version",
     "prepublishOnly": "pnpm test && pnpm build"
