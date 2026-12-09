@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-09
+
 ### 🔒 Security
 
 - **Editor values can no longer run a script on the site.** Custom CSS, the 22 colour tokens and custom font stacks went unescaped into the `<style>` element in `<head>`, so `red}</style><script>…` ran on every page — past any "custom code" permission the app has. CSS is now escaped at every output (`ServerThemeInjector`, `ThemeFontFaces`; `ThemeLivePreviewSync` writes `textContent`), colour and font-stack fields reject `; { } < > \` and comments with a translated message, stored values that could leave their declaration are dropped, and theme names are quoted in selectors.
