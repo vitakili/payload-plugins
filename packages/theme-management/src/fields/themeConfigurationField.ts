@@ -7,8 +7,10 @@ import {
   LETTER_SPACING_OPTIONS,
   LINE_HEIGHT_OPTIONS,
 } from '../constants/themeFonts.js'
-import type { ThemePreset } from '../index.js'
+import type { ThemePreset } from '../presets.js'
+import { allThemePresets } from '../presets.js'
 import { getTranslations } from '../translations.js'
+import { validateCssValue } from '../utils/cssSafety.js'
 import { darkModeField, lightModeField } from './colorModeFields.js'
 
 interface ThemeConfigurationFieldOptions {
@@ -83,8 +85,11 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         components: {
           Field: '@kilivi/payloadcms-theme-management/fields/ThemePreviewField',
         },
+        // `admin.custom` travels to the browser with every admin page's config.
+        // The built-in presets (~46 KB) are bundled with the field already, so
+        // only a consumer's own list is sent.
         custom: {
-          themePresets,
+          ...(themePresets !== allThemePresets ? { themePresets } : {}),
           useThemePreviewField,
         } as ThemeAdminCustom,
       },
@@ -125,163 +130,165 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
   ]
 
   const typographyTab: Field[] = [
-      {
-        name: 'typography',
-        type: 'group',
-        // The tab already carries the heading.
-        label: false,
-        admin: { hideGutter: true },
-        fields: [
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'bodyFont',
-                type: 'select',
-                label: {
-                  en: 'Body font',
-                  cs: 'Písmo pro text',
-                },
-                defaultValue: 'preset',
-                options: [...BODY_FONT_OPTIONS],
-                admin: {
-                  width: '50%',
-                  components: {
-                    Field: '@kilivi/payloadcms-theme-management/fields/FontSelectField',
-                  },
-                },
-                dbName: 'body_font',
+    {
+      name: 'typography',
+      type: 'group',
+      // The tab already carries the heading.
+      label: false,
+      admin: { hideGutter: true },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'bodyFont',
+              type: 'select',
+              label: {
+                en: 'Body font',
+                cs: 'Písmo pro text',
               },
-              {
-                name: 'headingFont',
-                type: 'select',
-                label: {
-                  en: 'Heading font',
-                  cs: 'Písmo pro nadpisy',
-                },
-                defaultValue: 'preset',
-                options: [...HEADING_FONT_OPTIONS],
-                admin: {
-                  width: '50%',
-                  components: {
-                    Field: '@kilivi/payloadcms-theme-management/fields/FontSelectField',
-                  },
-                },
-                dbName: 'heading_font',
-              },
-            ],
-          },
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'bodyFontCustom',
-                type: 'text',
-                label: {
-                  en: 'Custom body font stack',
-                  cs: 'Vlastní písmo pro text',
-                },
-                admin: {
-                  width: '50%',
-                  placeholder: '"IBM Plex Sans", sans-serif',
-                  description: {
-                    en: 'Provide full CSS font-family stack when using a custom font.',
-                    cs: 'Při volbě vlastního písma zadejte celý CSS zápis font-family.',
-                  },
-                  condition: (_, siblingData) => siblingData?.bodyFont === 'custom',
+              defaultValue: 'preset',
+              options: [...BODY_FONT_OPTIONS],
+              admin: {
+                width: '50%',
+                components: {
+                  Field: '@kilivi/payloadcms-theme-management/fields/FontSelectField',
                 },
               },
-              {
-                name: 'headingFontCustom',
-                type: 'text',
-                label: {
-                  en: 'Custom heading font stack',
-                  cs: 'Vlastní písmo pro nadpisy',
-                },
-                admin: {
-                  width: '50%',
-                  placeholder: '"Cormorant Garamond", serif',
-                  description: {
-                    en: 'Provide full CSS font-family stack when using a custom heading font.',
-                    cs: 'Při volbě vlastního nadpisového písma zadejte celý CSS zápis font-family.',
-                  },
-                  condition: (_, siblingData) => siblingData?.headingFont === 'custom',
+              dbName: 'body_font',
+            },
+            {
+              name: 'headingFont',
+              type: 'select',
+              label: {
+                en: 'Heading font',
+                cs: 'Písmo pro nadpisy',
+              },
+              defaultValue: 'preset',
+              options: [...HEADING_FONT_OPTIONS],
+              admin: {
+                width: '50%',
+                components: {
+                  Field: '@kilivi/payloadcms-theme-management/fields/FontSelectField',
                 },
               },
-            ],
-          },
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'baseFontSize',
-                type: 'select',
-                label: {
-                  en: 'Base font size',
-                  cs: 'Základní velikost písma',
-                },
-                defaultValue: 'preset',
-                options: BASE_FONT_SIZE_OPTIONS,
-                admin: {
-                  width: '50%',
-                },
-                dbName: 'base_font_size',
+              dbName: 'heading_font',
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'bodyFontCustom',
+              type: 'text',
+              label: {
+                en: 'Custom body font stack',
+                cs: 'Vlastní písmo pro text',
               },
-              {
-                name: 'lineHeight',
-                type: 'select',
-                label: {
-                  en: 'Line height',
-                  cs: 'Řádkování',
+              validate: validateCssValue,
+              admin: {
+                width: '50%',
+                placeholder: '"IBM Plex Sans", sans-serif',
+                description: {
+                  en: 'Provide full CSS font-family stack when using a custom font.',
+                  cs: 'Při volbě vlastního písma zadejte celý CSS zápis font-family.',
                 },
-                defaultValue: 'preset',
-                options: LINE_HEIGHT_OPTIONS,
-                admin: {
-                  width: '50%',
-                },
-                dbName: 'line_height',
+                condition: (_, siblingData) => siblingData?.bodyFont === 'custom',
               },
-            ],
-          },
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'headingWeight',
-                type: 'select',
-                label: {
-                  en: 'Heading weight',
-                  cs: 'Tloušťka nadpisů',
-                },
-                defaultValue: 'preset',
-                options: HEADING_WEIGHT_OPTIONS,
-                admin: {
-                  width: '50%',
-                },
-                dbName: 'heading_weight',
+            },
+            {
+              name: 'headingFontCustom',
+              type: 'text',
+              label: {
+                en: 'Custom heading font stack',
+                cs: 'Vlastní písmo pro nadpisy',
               },
-              {
-                name: 'letterSpacing',
-                type: 'select',
-                label: {
-                  en: 'Heading letter spacing',
-                  cs: 'Prostrkání nadpisů',
+              validate: validateCssValue,
+              admin: {
+                width: '50%',
+                placeholder: '"Cormorant Garamond", serif',
+                description: {
+                  en: 'Provide full CSS font-family stack when using a custom heading font.',
+                  cs: 'Při volbě vlastního nadpisového písma zadejte celý CSS zápis font-family.',
                 },
-                defaultValue: 'preset',
-                options: LETTER_SPACING_OPTIONS,
-                admin: {
-                  width: '50%',
-                  description: {
-                    en: '"Extra wide" also sets headings in capitals.',
-                    cs: '„Velmi široké“ zároveň převede nadpisy na verzálky.',
-                  },
-                },
-                dbName: 'letter_spacing',
+                condition: (_, siblingData) => siblingData?.headingFont === 'custom',
               },
-            ],
-          },
-        ],
-      },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'baseFontSize',
+              type: 'select',
+              label: {
+                en: 'Base font size',
+                cs: 'Základní velikost písma',
+              },
+              defaultValue: 'preset',
+              options: BASE_FONT_SIZE_OPTIONS,
+              admin: {
+                width: '50%',
+              },
+              dbName: 'base_font_size',
+            },
+            {
+              name: 'lineHeight',
+              type: 'select',
+              label: {
+                en: 'Line height',
+                cs: 'Řádkování',
+              },
+              defaultValue: 'preset',
+              options: LINE_HEIGHT_OPTIONS,
+              admin: {
+                width: '50%',
+              },
+              dbName: 'line_height',
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'headingWeight',
+              type: 'select',
+              label: {
+                en: 'Heading weight',
+                cs: 'Tloušťka nadpisů',
+              },
+              defaultValue: 'preset',
+              options: HEADING_WEIGHT_OPTIONS,
+              admin: {
+                width: '50%',
+              },
+              dbName: 'heading_weight',
+            },
+            {
+              name: 'letterSpacing',
+              type: 'select',
+              label: {
+                en: 'Heading letter spacing',
+                cs: 'Prostrkání nadpisů',
+              },
+              defaultValue: 'preset',
+              options: LETTER_SPACING_OPTIONS,
+              admin: {
+                width: '50%',
+                description: {
+                  en: '"Extra wide" also sets headings in capitals.',
+                  cs: '„Velmi široké“ zároveň převede nadpisy na verzálky.',
+                },
+              },
+              dbName: 'letter_spacing',
+            },
+          ],
+        },
+      ],
+    },
   ]
 
   // Shape & rhythm — corner rounding and spacing scale
@@ -535,315 +542,300 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
 
   // Component Styles — buttons, cards, images, icons
   const componentsTab: Field[] = [
-      {
-        name: 'componentStyles',
-        type: 'group',
-        // The tab already carries the heading.
-        label: false,
-        admin: { hideGutter: true },
-        fields: [
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'buttonVariant',
-                type: 'select',
-                label: {
-                  en: 'Primary Button Style',
-                  cs: 'Styl primárního tlačítka',
-                },
-                defaultValue: 'filled',
-                options: [
-                  { label: { en: 'Filled (solid)', cs: 'Plné (solid)' }, value: 'filled' },
-                  { label: { en: 'Outlined', cs: 'Ohraničené' }, value: 'outlined' },
-                  { label: { en: 'Ghost (transparent)', cs: 'Průhledné' }, value: 'ghost' },
-                  { label: { en: 'Gradient', cs: 'Přechodové' }, value: 'gradient' },
-                  {
-                    label: { en: 'Pill (full rounded)', cs: 'Pill (plné zaoblení)' },
-                    value: 'pill',
-                  },
-                  {
-                    label: { en: 'Brutalist (thick border)', cs: 'Brutalistické (silný okraj)' },
-                    value: 'brutal',
-                  },
-                ],
-                admin: {
-                  description: {
-                    en: 'Default visual style of primary action buttons.',
-                    cs: 'Výchozí vizuální styl primárních tlačítek.',
-                  },
-                  width: '50%',
-                },
-                dbName: 'button_variant',
+    {
+      name: 'componentStyles',
+      type: 'group',
+      // The tab already carries the heading.
+      label: false,
+      admin: { hideGutter: true },
+      fields: [
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'buttonVariant',
+              type: 'select',
+              label: {
+                en: 'Primary Button Style',
+                cs: 'Styl primárního tlačítka',
               },
-              {
-                name: 'buttonSize',
-                type: 'select',
-                label: {
-                  en: 'Button Size',
-                  cs: 'Velikost tlačítka',
+              defaultValue: 'filled',
+              options: [
+                { label: { en: 'Filled (solid)', cs: 'Plné (solid)' }, value: 'filled' },
+                { label: { en: 'Outlined', cs: 'Ohraničené' }, value: 'outlined' },
+                { label: { en: 'Ghost (transparent)', cs: 'Průhledné' }, value: 'ghost' },
+                { label: { en: 'Gradient', cs: 'Přechodové' }, value: 'gradient' },
+                {
+                  label: { en: 'Pill (full rounded)', cs: 'Pill (plné zaoblení)' },
+                  value: 'pill',
                 },
-                defaultValue: 'medium',
-                options: [
-                  { label: { en: 'Small', cs: 'Malé' }, value: 'small' },
-                  { label: { en: 'Medium', cs: 'Střední' }, value: 'medium' },
-                  { label: { en: 'Large', cs: 'Velké' }, value: 'large' },
-                  { label: { en: 'XL', cs: 'XL' }, value: 'xl' },
-                ],
-                admin: {
-                  description: {
-                    en: 'Default padding / font-size of buttons.',
-                    cs: 'Výchozí odsazení a velikost písma tlačítek.',
-                  },
-                  width: '50%',
+                {
+                  label: { en: 'Brutalist (thick border)', cs: 'Brutalistické (silný okraj)' },
+                  value: 'brutal',
                 },
-                dbName: 'button_size',
+              ],
+              admin: {
+                description: {
+                  en: 'Default visual style of primary action buttons.',
+                  cs: 'Výchozí vizuální styl primárních tlačítek.',
+                },
+                width: '50%',
               },
-            ],
-          },
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'cardStyle',
-                type: 'select',
-                label: {
-                  en: 'Card Style',
-                  cs: 'Styl karet',
-                },
-                defaultValue: 'elevated',
-                options: [
-                  { label: { en: 'Elevated (shadow)', cs: 'Vyvýšené (stín)' }, value: 'elevated' },
-                  { label: { en: 'Flat (no shadow)', cs: 'Ploché (bez stínu)' }, value: 'flat' },
-                  { label: { en: 'Bordered', cs: 'S okrajem' }, value: 'bordered' },
-                  { label: { en: 'Glass', cs: 'Skleněné' }, value: 'glass' },
-                  { label: { en: 'Neumorphic', cs: 'Neumorfní' }, value: 'neumorphic' },
-                  {
-                    label: { en: 'Gradient border', cs: 'Přechodový okraj' },
-                    value: 'gradient-border',
-                  },
-                ],
-                admin: {
-                  description: {
-                    en: 'Default card/panel visual style across the website.',
-                    cs: 'Výchozí vizuální styl karet a panelů na webu.',
-                  },
-                  width: '50%',
-                },
-                dbName: 'card_style',
+              dbName: 'button_variant',
+            },
+            {
+              name: 'buttonSize',
+              type: 'select',
+              label: {
+                en: 'Button Size',
+                cs: 'Velikost tlačítka',
               },
-              {
-                name: 'cardHoverEffect',
-                type: 'select',
-                label: {
-                  en: 'Card Hover Effect',
-                  cs: 'Efekt při najetí na kartu',
+              defaultValue: 'medium',
+              options: [
+                { label: { en: 'Small', cs: 'Malé' }, value: 'small' },
+                { label: { en: 'Medium', cs: 'Střední' }, value: 'medium' },
+                { label: { en: 'Large', cs: 'Velké' }, value: 'large' },
+                { label: { en: 'XL', cs: 'XL' }, value: 'xl' },
+              ],
+              admin: {
+                description: {
+                  en: 'Default padding / font-size of buttons.',
+                  cs: 'Výchozí odsazení a velikost písma tlačítek.',
                 },
-                defaultValue: 'lift',
-                options: [
-                  { label: { en: 'None', cs: 'Žádný' }, value: 'none' },
-                  {
-                    label: { en: 'Lift (translate up)', cs: 'Zvednutí (posun nahoru)' },
-                    value: 'lift',
-                  },
-                  { label: { en: 'Scale up', cs: 'Zvětšení' }, value: 'scale' },
-                  { label: { en: 'Shadow grow', cs: 'Větší stín' }, value: 'shadow' },
-                  { label: { en: 'Border glow', cs: 'Zářící okraj' }, value: 'glow' },
-                  { label: { en: 'Tilt 3D', cs: '3D náklon' }, value: 'tilt' },
-                ],
-                admin: {
-                  width: '50%',
-                },
-                dbName: 'card_hover_effect',
+                width: '50%',
               },
-            ],
-          },
+              dbName: 'button_size',
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'cardStyle',
+              type: 'select',
+              label: {
+                en: 'Card Style',
+                cs: 'Styl karet',
+              },
+              defaultValue: 'elevated',
+              options: [
+                { label: { en: 'Elevated (shadow)', cs: 'Vyvýšené (stín)' }, value: 'elevated' },
+                { label: { en: 'Flat (no shadow)', cs: 'Ploché (bez stínu)' }, value: 'flat' },
+                { label: { en: 'Bordered', cs: 'S okrajem' }, value: 'bordered' },
+                { label: { en: 'Glass', cs: 'Skleněné' }, value: 'glass' },
+                { label: { en: 'Neumorphic', cs: 'Neumorfní' }, value: 'neumorphic' },
+                {
+                  label: { en: 'Gradient border', cs: 'Přechodový okraj' },
+                  value: 'gradient-border',
+                },
+              ],
+              admin: {
+                description: {
+                  en: 'Default card/panel visual style across the website.',
+                  cs: 'Výchozí vizuální styl karet a panelů na webu.',
+                },
+                width: '50%',
+              },
+              dbName: 'card_style',
+            },
+            {
+              name: 'cardHoverEffect',
+              type: 'select',
+              label: {
+                en: 'Card Hover Effect',
+                cs: 'Efekt při najetí na kartu',
+              },
+              defaultValue: 'lift',
+              options: [
+                { label: { en: 'None', cs: 'Žádný' }, value: 'none' },
+                {
+                  label: { en: 'Lift (translate up)', cs: 'Zvednutí (posun nahoru)' },
+                  value: 'lift',
+                },
+                { label: { en: 'Scale up', cs: 'Zvětšení' }, value: 'scale' },
+                { label: { en: 'Shadow grow', cs: 'Větší stín' }, value: 'shadow' },
+                { label: { en: 'Border glow', cs: 'Zářící okraj' }, value: 'glow' },
+                { label: { en: 'Tilt 3D', cs: '3D náklon' }, value: 'tilt' },
+              ],
+              admin: {
+                width: '50%',
+              },
+              dbName: 'card_hover_effect',
+            },
+          ],
+        },
 
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'navbarStyle',
-                type: 'select',
-                label: {
-                  en: 'Navbar Style',
-                  cs: 'Styl navigace',
-                },
-                defaultValue: 'solid',
-                options: [
-                  { label: { en: 'Solid', cs: 'Plná' }, value: 'solid' },
-                  {
-                    label: { en: 'Transparent (on hero)', cs: 'Průhledná (nad hero)' },
-                    value: 'transparent',
-                  },
-                  { label: { en: 'Blurred glass', cs: 'Rozmazané sklo' }, value: 'blur' },
-                  { label: { en: 'Floating', cs: 'Plovoucí' }, value: 'floating' },
-                  {
-                    label: {
-                      en: 'Minimal (bottom border only)',
-                      cs: 'Minimalistická (jen spodní okraj)',
-                    },
-                    value: 'minimal',
-                  },
-                ],
-                admin: {
-                  description: {
-                    en: 'Navigation bar visual style.',
-                    cs: 'Vizuální styl navigační lišty.',
-                  },
-                  width: '50%',
-                },
-                dbName: 'navbar_style',
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'navbarStyle',
+              type: 'select',
+              label: {
+                en: 'Navbar Style',
+                cs: 'Styl navigace',
               },
-              {
-                name: 'footerStyle',
-                type: 'select',
-                label: {
-                  en: 'Footer Style',
-                  cs: 'Styl patičky',
+              defaultValue: 'solid',
+              options: [
+                { label: { en: 'Solid', cs: 'Plná' }, value: 'solid' },
+                {
+                  label: { en: 'Transparent (on hero)', cs: 'Průhledná (nad hero)' },
+                  value: 'transparent',
                 },
-                defaultValue: 'standard',
-                options: [
-                  { label: { en: 'Standard', cs: 'Standardní' }, value: 'standard' },
-                  { label: { en: 'Minimal', cs: 'Minimalistická' }, value: 'minimal' },
-                  { label: { en: 'Dark', cs: 'Tmavá' }, value: 'dark' },
-                  {
-                    label: { en: 'Gradient top edge', cs: 'Gradient horní hrana' },
-                    value: 'gradient-top',
+                { label: { en: 'Blurred glass', cs: 'Rozmazané sklo' }, value: 'blur' },
+                { label: { en: 'Floating', cs: 'Plovoucí' }, value: 'floating' },
+                {
+                  label: {
+                    en: 'Minimal (bottom border only)',
+                    cs: 'Minimalistická (jen spodní okraj)',
                   },
-                  { label: { en: 'Full colour', cs: 'Plná barva' }, value: 'full-color' },
-                ],
-                admin: {
-                  description: {
-                    en: 'Footer visual style.',
-                    cs: 'Vizuální styl patičky.',
-                  },
-                  width: '50%',
+                  value: 'minimal',
                 },
-                dbName: 'footer_style',
+              ],
+              admin: {
+                description: {
+                  en: 'Navigation bar visual style.',
+                  cs: 'Vizuální styl navigační lišty.',
+                },
+                width: '50%',
               },
-            ],
-          },
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'imageStyle',
-                type: 'select',
-                label: {
-                  en: 'Image Style',
-                  cs: 'Styl obrázků',
-                },
-                defaultValue: 'default',
-                options: [
-                  { label: { en: 'Default', cs: 'Výchozí' }, value: 'default' },
-                  { label: { en: 'Rounded', cs: 'Zaoblené' }, value: 'rounded' },
-                  { label: { en: 'Circle', cs: 'Kruhové' }, value: 'circle' },
-                  { label: { en: 'Vignette', cs: 'Vinětace' }, value: 'vignette' },
-                  { label: { en: 'Grayscale', cs: 'Černobílé' }, value: 'grayscale' },
-                  { label: { en: 'Duotone', cs: 'Duotón' }, value: 'duotone' },
-                  { label: { en: 'Polaroid', cs: 'Polaroid' }, value: 'polaroid' },
-                ],
-                admin: {
-                  description: {
-                    en: 'How images inside page content are shown.',
-                    cs: 'Jak se zobrazují obrázky v obsahu stránek.',
-                  },
-                  width: '50%',
-                },
-                dbName: 'image_style',
+              dbName: 'navbar_style',
+            },
+            {
+              name: 'footerStyle',
+              type: 'select',
+              label: {
+                en: 'Footer Style',
+                cs: 'Styl patičky',
               },
-              {
-                name: 'linkStyle',
-                type: 'select',
-                label: {
-                  en: 'Link Style',
-                  cs: 'Styl odkazů',
+              defaultValue: 'standard',
+              options: [
+                { label: { en: 'Standard', cs: 'Standardní' }, value: 'standard' },
+                { label: { en: 'Minimal', cs: 'Minimalistická' }, value: 'minimal' },
+                { label: { en: 'Dark', cs: 'Tmavá' }, value: 'dark' },
+                {
+                  label: { en: 'Gradient top edge', cs: 'Gradient horní hrana' },
+                  value: 'gradient-top',
                 },
-                defaultValue: 'underline-hover',
-                options: [
-                  { label: { en: 'Always underlined', cs: 'Vždy podtržené' }, value: 'underline' },
-                  {
-                    label: { en: 'Underline on hover', cs: 'Podtržení při najetí' },
-                    value: 'underline-hover',
-                  },
-                  { label: { en: 'No underline', cs: 'Bez podtržení' }, value: 'none' },
-                  { label: { en: 'Highlight', cs: 'Zvýraznění' }, value: 'highlight' },
-                  {
-                    label: { en: 'Animated underline', cs: 'Animované podtržení' },
-                    value: 'animated',
-                  },
-                ],
-                admin: {
-                  description: {
-                    en: 'How links inside text look.',
-                    cs: 'Jak vypadají odkazy v textu.',
-                  },
-                  width: '50%',
+                { label: { en: 'Full colour', cs: 'Plná barva' }, value: 'full-color' },
+              ],
+              admin: {
+                description: {
+                  en: 'Footer visual style.',
+                  cs: 'Vizuální styl patičky.',
                 },
-                dbName: 'link_style',
+                width: '50%',
               },
-            ],
-          },
-          {
-            type: 'row',
-            fields: [
-              {
-                name: 'enableScrollReveal',
-                type: 'checkbox',
-                label: {
-                  en: 'Scroll reveal animations',
-                  cs: 'Animace při scrollování',
-                },
-                defaultValue: true,
-                admin: {
-                  description: {
-                    en: 'Reveal elements as they enter the viewport.',
-                    cs: 'Odhalovat prvky při vstupu do viewportu.',
-                  },
-                  width: '50%',
-                },
+              dbName: 'footer_style',
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'imageStyle',
+              type: 'select',
+              label: {
+                en: 'Image Style',
+                cs: 'Styl obrázků',
               },
-              {
-                name: 'enableHoverAnimations',
-                type: 'checkbox',
-                label: {
-                  en: 'Hover micro-animations',
-                  cs: 'Hover mikro-animace',
+              defaultValue: 'default',
+              options: [
+                { label: { en: 'Default', cs: 'Výchozí' }, value: 'default' },
+                { label: { en: 'Rounded', cs: 'Zaoblené' }, value: 'rounded' },
+                { label: { en: 'Circle', cs: 'Kruhové' }, value: 'circle' },
+                { label: { en: 'Vignette', cs: 'Vinětace' }, value: 'vignette' },
+                { label: { en: 'Grayscale', cs: 'Černobílé' }, value: 'grayscale' },
+                { label: { en: 'Duotone', cs: 'Duotón' }, value: 'duotone' },
+                { label: { en: 'Polaroid', cs: 'Polaroid' }, value: 'polaroid' },
+              ],
+              admin: {
+                description: {
+                  en: 'How images inside page content are shown.',
+                  cs: 'Jak se zobrazují obrázky v obsahu stránek.',
                 },
-                defaultValue: true,
-                admin: {
-                  description: {
-                    en: 'Subtle motion on interactive elements when hovered.',
-                    cs: 'Jemný pohyb interaktivních prvků při najetí.',
-                  },
-                  width: '50%',
-                },
+                width: '50%',
               },
-            ],
-          },
-        ],
-      },
+              dbName: 'image_style',
+            },
+            {
+              name: 'linkStyle',
+              type: 'select',
+              label: {
+                en: 'Link Style',
+                cs: 'Styl odkazů',
+              },
+              defaultValue: 'underline-hover',
+              options: [
+                { label: { en: 'Always underlined', cs: 'Vždy podtržené' }, value: 'underline' },
+                {
+                  label: { en: 'Underline on hover', cs: 'Podtržení při najetí' },
+                  value: 'underline-hover',
+                },
+                { label: { en: 'No underline', cs: 'Bez podtržení' }, value: 'none' },
+                { label: { en: 'Highlight', cs: 'Zvýraznění' }, value: 'highlight' },
+                {
+                  label: { en: 'Animated underline', cs: 'Animované podtržení' },
+                  value: 'animated',
+                },
+              ],
+              admin: {
+                description: {
+                  en: 'How links inside text look.',
+                  cs: 'Jak vypadají odkazy v textu.',
+                },
+                width: '50%',
+              },
+              dbName: 'link_style',
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'enableScrollReveal',
+              type: 'checkbox',
+              label: {
+                en: 'Scroll reveal animations',
+                cs: 'Animace při scrollování',
+              },
+              defaultValue: true,
+              admin: {
+                description: {
+                  en: 'Reveal elements as they enter the viewport.',
+                  cs: 'Odhalovat prvky při vstupu do viewportu.',
+                },
+                width: '50%',
+              },
+            },
+            {
+              name: 'enableHoverAnimations',
+              type: 'checkbox',
+              label: {
+                en: 'Hover micro-animations',
+                cs: 'Hover mikro-animace',
+              },
+              defaultValue: true,
+              admin: {
+                description: {
+                  en: 'Subtle motion on interactive elements when hovered.',
+                  cs: 'Jemný pohyb interaktivních prvků při najetí.',
+                },
+                width: '50%',
+              },
+            },
+          ],
+        },
+      ],
+    },
   ]
 
-  // Color Mode Settings — fine-tuning under the theme picker in the Colours tab.
-  if (includeColorModeToggle) {
-    colorsTab.push({
-      type: 'collapsible',
-      label: {
-        en: 'Fine-tune colours',
-        cs: 'Doladit barvy',
-      },
-      admin: {
-        className: 'tm-section-colors',
-        // Fine-tuning: collapsed by default so presets and the preview lead the tab.
-        initCollapsed: true,
-        description: {
-          en: 'Individual light and dark mode colours. Edits here take precedence over the theme.',
-          cs: 'Jednotlivé barvy světlého a tmavého režimu. Úpravy zde mají přednost před motivem.',
-        },
-      },
-      fields: [
+  // Default colour mode for visitors — only when the site offers the choice.
+  const colorModeRow: Field[] = includeColorModeToggle
+    ? [
         {
           type: 'row',
           fields: [
@@ -899,29 +891,51 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
             },
           ],
         },
-        lightModeField,
-        darkModeField,
-        {
-          name: 'accessibilityAudit',
-          type: 'ui',
-          admin: {
-            components: {
-              Field: '@kilivi/payloadcms-theme-management/fields/AccessibilityAuditField',
-            },
+      ]
+    : []
+
+  // Fine-tuning under the theme picker in the Colours tab. The palettes, the
+  // contrast audit and the export are always there: `includeColorModeToggle`
+  // governs the visitor's light/dark choice, not whether colours can be edited.
+  colorsTab.push({
+    type: 'collapsible',
+    label: {
+      en: 'Fine-tune colours',
+      cs: 'Doladit barvy',
+    },
+    admin: {
+      className: 'tm-section-colors',
+      // Fine-tuning: collapsed by default so presets and the preview lead the tab.
+      initCollapsed: true,
+      description: {
+        en: 'Individual light and dark mode colours. Edits here take precedence over the theme.',
+        cs: 'Jednotlivé barvy světlého a tmavého režimu. Úpravy zde mají přednost před motivem.',
+      },
+    },
+    fields: [
+      ...colorModeRow,
+      lightModeField,
+      darkModeField,
+      {
+        name: 'accessibilityAudit',
+        type: 'ui',
+        admin: {
+          components: {
+            Field: '@kilivi/payloadcms-theme-management/fields/AccessibilityAuditField',
           },
         },
-        {
-          name: 'themeExport',
-          type: 'ui',
-          admin: {
-            components: {
-              Field: '@kilivi/payloadcms-theme-management/fields/ThemeExportField',
-            },
+      },
+      {
+        name: 'themeExport',
+        type: 'ui',
+        admin: {
+          components: {
+            Field: '@kilivi/payloadcms-theme-management/fields/ThemeExportField',
           },
         },
-      ],
-    })
-  }
+      },
+    ],
+  })
 
   const customPresetsField: Field = {
     type: 'collapsible',
@@ -977,9 +991,9 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
     })
   }
 
-  if (enableAdvancedFeatures) {
-    // Motion is part of how the site *feels*, so it sits with the other style
-    // choices rather than behind the developer tab.
+  // Motion is part of how the site *feels*, so it sits with the other style
+  // choices — for every editor, not only with `enableAdvancedFeatures`.
+  {
     styleTab.push({
       type: 'row',
       fields: [
@@ -1008,7 +1022,9 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         },
       ],
     })
+  }
 
+  if (enableAdvancedFeatures) {
     if (includeCustomCSS) {
       advancedTab.push({
         name: 'customCSS',

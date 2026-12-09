@@ -1,6 +1,7 @@
 'use client'
 
-import { useForm, useFormFields } from '@payloadcms/ui'
+import { useForm } from '@payloadcms/ui'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import { ImageUp, Sparkles, Wand2 } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { HexColorInput, HexColorPicker } from 'react-colorful'
@@ -22,10 +23,7 @@ import {
  * straight into the colour-mode fields.
  */
 export default function PaletteGeneratorField() {
-  const formFields = useFormFields(([state]) => state) as Record<
-    string,
-    { value?: unknown } | undefined
-  >
+  const formFields = useThemeFormFields()
   const { dispatchFields, setModified } = useForm()
   const t = useThemeTranslations().paletteGenerator
   const fileInputRef = useRef<HTMLInputElement | null>(null)

@@ -1,20 +1,19 @@
 import type { CollectionConfig, Config, Field, GlobalConfig, Plugin, TabsField } from 'payload'
-import { themeFontEndpoints } from './endpoints/themeFonts.js'
 import { DEFAULT_LIVE_PREVIEW_BREAKPOINTS } from './constants/devicePreviews.js'
+import { themeFontEndpoints } from './endpoints/themeFonts.js'
 import { createThemeConfigurationField } from './fields/themeConfigurationField.js'
 import type { ThemeTab } from './fields/themeConfigurationField.js'
-import type { SiteThemeConfiguration } from './payload-types.js'
+import { mergeThemeManagementI18n } from './i18n.js'
 import type { ThemePreset } from './presets.js'
 import { allThemePresets } from './presets.js'
-import { mergeThemeManagementI18n } from './i18n.js'
-import { getTranslations, translations } from './translations.js'
+import { getTranslations } from './translations.js'
 import type {
-  FetchThemeConfigurationOptions,
   PluginLogger,
   ThemeManagementLivePreviewOptions,
   ThemeManagementLivePreviewUrlArgs,
   ThemeManagementPluginOptions,
 } from './types.js'
+import { secretsMatch } from './utils/cssSafety.js'
 
 const THEME_FIELD_NAME = 'themeConfiguration'
 
@@ -40,27 +39,18 @@ const findTabsField = (fields: Field[] = []): TabsField | null => {
 }
 
 /**
- * Removes existing Appearance Settings tab if it exists
+ * Removes a previously injected theme tab (e.g. when the plugin runs twice).
+ *
+ * Recognised by its content — a `themeConfiguration` field — not by its label:
+ * matching "Appearance" / "Vzhled" also removed an app's own tab of that name.
  */
 const removeExistingThemeTab = (
   tabs: NonNullable<TabsField['tabs']>,
-): NonNullable<TabsField['tabs']> => {
-  const knownLabels = Object.values(translations).map((t) => t.tabLabel)
-  return tabs.filter((tab) => {
-    // Normalize label to string (support localized object or plain string)
-    let labelValues: string[] = []
-    if (typeof tab.label === 'object' && tab.label !== null) {
-      labelValues = Object.values(tab.label as Record<string, string>)
-    } else if (typeof tab.label === 'string') {
-      labelValues = [tab.label]
-    }
-
-    // If any of the label values match a known plugin tab label, remove it
-    const matchesKnown = labelValues.some((v) => knownLabels.includes(v))
-
-    return !matchesKnown
-  })
-}
+): NonNullable<TabsField['tabs']> =>
+  tabs.filter(
+    (tab) =>
+      !(tab.fields ?? []).some((field) => (field as { name?: unknown }).name === THEME_FIELD_NAME),
+  )
 
 /**
  * Injects theme tab into existing tabs field
@@ -163,7 +153,9 @@ const normalizeLivePreviewOptions = (
   return {
     enabled: raw.enabled ?? true,
     injectRoute: raw.injectRoute ?? false,
-    routePath: normalizeRoutePath(raw.routePath),
+    // Its own default: it fell back to the revalidation path, so an injected
+    // preview route answered GET /theme/revalidate instead of /theme/preview.
+    routePath: normalizeRoutePath(raw.routePath, '/theme/preview'),
     pageCollection: raw.pageCollection ?? 'pages',
     pageSlug: raw.pageSlug ?? 'home',
     fallbackToFirstPage: raw.fallbackToFirstPage ?? true,
@@ -180,9 +172,9 @@ const dedupeStrings = (values: (string | undefined)[]): string[] => [
   ),
 ]
 
-const normalizeRoutePath = (path: string | undefined): string => {
+const normalizeRoutePath = (path: string | undefined, fallback: string): string => {
   if (!path || !path.trim()) {
-    return '/theme/revalidate'
+    return fallback
   }
 
   return path.startsWith('/') ? path : `/${path}`
@@ -211,7 +203,7 @@ const normalizeCacheRevalidationOptions = (args: {
   return {
     enabled: raw.enabled ?? useStandaloneCollection,
     injectRoute: raw.injectRoute ?? true,
-    routePath: normalizeRoutePath(raw.routePath),
+    routePath: normalizeRoutePath(raw.routePath, '/theme/revalidate'),
     secret: raw.secret,
     tags: dedupeStrings([defaultTag, ...(raw.tags ?? [])]),
     paths: dedupeStrings(raw.paths ?? []),
@@ -293,12 +285,34 @@ const resolveTenantSlug = (
   )
 }
 
+/**
+ * A page slug as a same-origin path segment. The preview endpoint takes the
+ * slug from the query string, and `/${'/evil.example'}` is `//evil.example` —
+ * a protocol-relative URL, i.e. an open redirect. Leading slashes, backslashes
+ * and anything that could start a scheme or authority are stripped.
+ */
+const toSafeSlugPath = (slug: string): string =>
+  slug
+    .replace(/\\/g, '/')
+    .split('/')
+    .filter((segment) => segment && segment !== '.' && segment !== '..')
+    .map((segment) => encodeURIComponent(decodeURIComponentSafe(segment)))
+    .join('/')
+
+const decodeURIComponentSafe = (value: string): string => {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 const buildDefaultPreviewPath = (
   pageSlug: string,
   tenantSlug: string | undefined,
   tenantQueryParam: string,
 ): string => {
-  const normalizedSlug = pageSlug === 'home' ? '' : pageSlug
+  const normalizedSlug = pageSlug === 'home' ? '' : toSafeSlugPath(pageSlug)
   const basePath = normalizedSlug ? `/${normalizedSlug}` : '/'
 
   if (!tenantSlug) {
@@ -463,7 +477,11 @@ const executeThemeRevalidation = async (options: {
   try {
     const { revalidatePath, revalidateTag } = await import('next/cache')
 
-    tags.forEach((tag) => revalidateTag(tag))
+    // Next 16 takes a cache-life profile; `{ expire: 0 }` keeps the old
+    // single-argument behaviour (gone at once, no stale-while-revalidate), so an
+    // editor sees the new theme on the next request. Next 15 ignores the argument.
+    const revalidateTagNow = revalidateTag as (tag: string, profile?: { expire: number }) => void
+    tags.forEach((tag) => revalidateTagNow(tag, { expire: 0 }))
     paths.forEach((path) => revalidatePath(path))
 
     if (enableLogging) {
@@ -538,7 +556,7 @@ const createLivePreviewEndpoint = (options: {
         const providedSecret =
           readQueryStringFromRequest(req, 'previewSecret') ??
           readQueryStringFromRequest(req, 'preview')
-        if (providedSecret !== previewSecret) {
+        if (!secretsMatch(providedSecret, previewSecret)) {
           return jsonResponse({ error: 'Unauthorized' }, 401)
         }
       }
@@ -585,9 +603,17 @@ const createCacheRevalidationEndpoint = (options: {
       const payload = asRecord(reqRecord?.payload)
       const logger = payload?.logger as PluginLogger | undefined
 
-      if (cacheRevalidation.secret) {
+      // Who may flush the theme cache, without a new environment variable:
+      // a signed-in user of this Payload, or a caller that knows the secret —
+      // `cacheRevalidation.secret` when set, otherwise the app's own
+      // PAYLOAD_SECRET (`config.secret`), which every Payload project has.
+      // It used to be open to anyone whenever no secret was configured.
+      const signedIn = Boolean(asRecord(reqRecord?.user))
+      if (!signedIn) {
+        const config = asRecord(payload?.config)
+        const expected = cacheRevalidation.secret ?? pickString(config?.secret)
         const providedSecret = await readSecretFromRequest(req)
-        if (providedSecret !== cacheRevalidation.secret) {
+        if (!secretsMatch(providedSecret, expected)) {
           return jsonResponse({ error: 'Unauthorized' }, 401)
         }
       }
@@ -663,6 +689,7 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
       livePreview = true,
       cacheRevalidation,
       i18n,
+      access: standaloneAccess,
     } = options
 
     const normalizedLivePreview = normalizeLivePreviewOptions(livePreview)
@@ -686,6 +713,18 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
       ...config,
       i18n: mergeThemeManagementI18n(config.i18n, i18n),
     }
+
+    // The live-preview redirect, the cache revalidation route and the font
+    // endpoints, in both modes.
+    const withPluginEndpoints = (current: Config['endpoints']): NonNullable<Config['endpoints']> =>
+      [
+        createLivePreviewEndpoint({ livePreview: normalizedLivePreview, enableLogging }),
+        createCacheRevalidationEndpoint({
+          cacheRevalidation: normalizedCacheRevalidation,
+          enableLogging,
+        }),
+        ...themeFontEndpoints,
+      ].reduce(mergeEndpoint, ensureEndpointsArray(current))
 
     const themeTab = createThemeConfigurationField({
       themePresets,
@@ -766,16 +805,19 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
           group: 'Settings',
           ...createPreviewAdminConfig(normalizedLivePreview, enableLogging),
         },
-        // Provide a broad access object but cast to GlobalConfig['access'] to satisfy types
-        access: ((): GlobalConfig['access'] => {
-          const accessObj = {
-            read: () => true,
-            create: ({ req }: { req?: { user?: unknown } }) => !!req?.user,
-            update: ({ req }: { req?: { user?: unknown } }) => !!req?.user,
-            delete: ({ req }: { req?: { user?: unknown } }) => !!req?.user,
-          } as unknown as GlobalConfig['access']
-          return accessObj
-        })(),
+        // Public read (the site renders it); any signed-in user may edit unless
+        // the app passes its own `access`.
+        access:
+          standaloneAccess ??
+          ((): GlobalConfig['access'] => {
+            const accessObj = {
+              read: () => true,
+              create: ({ req }: { req?: { user?: unknown } }) => !!req?.user,
+              update: ({ req }: { req?: { user?: unknown } }) => !!req?.user,
+              delete: ({ req }: { req?: { user?: unknown } }) => !!req?.user,
+            } as unknown as GlobalConfig['access']
+            return accessObj
+          })(),
         fields: tabFields,
         hooks: {
           beforeChange: [beforeChangeHook],
@@ -814,24 +856,9 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
         return configWithI18n
       }
 
-      const currentEndpoints = ensureEndpointsArray(configWithI18n.endpoints)
-      const livePreviewEndpoint = createLivePreviewEndpoint({
-        livePreview: normalizedLivePreview,
-        enableLogging,
-      })
-      let endpoints = mergeEndpoint(currentEndpoints, livePreviewEndpoint)
-      const cacheEndpoint = createCacheRevalidationEndpoint({
-        cacheRevalidation: normalizedCacheRevalidation,
-        enableLogging,
-      })
-      endpoints = mergeEndpoint(endpoints, cacheEndpoint)
-      themeFontEndpoints.forEach((endpoint) => {
-        endpoints = mergeEndpoint(endpoints, endpoint)
-      })
-
       return {
         ...configWithI18n,
-        endpoints,
+        endpoints: withPluginEndpoints(configWithI18n.endpoints),
         globals: [...globals, standaloneGlobal],
       }
     }
@@ -875,112 +902,15 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
       return configWithI18n
     }
 
-    const currentEndpoints = ensureEndpointsArray(configWithI18n.endpoints)
-    const livePreviewEndpoint = createLivePreviewEndpoint({
-      livePreview: normalizedLivePreview,
-      enableLogging,
-    })
-    let endpoints = mergeEndpoint(currentEndpoints, livePreviewEndpoint)
-    const cacheEndpoint = createCacheRevalidationEndpoint({
-      cacheRevalidation: normalizedCacheRevalidation,
-      enableLogging,
-    })
-    endpoints = mergeEndpoint(endpoints, cacheEndpoint)
-      themeFontEndpoints.forEach((endpoint) => {
-        endpoints = mergeEndpoint(endpoints, endpoint)
-      })
-
     return {
       ...configWithI18n,
-      endpoints,
+      endpoints: withPluginEndpoints(configWithI18n.endpoints),
       collections,
     }
   }
 }
 
-type FetchOptionsInput = string | FetchThemeConfigurationOptions
-
-export const fetchThemeConfiguration = async (
-  options?: FetchOptionsInput,
-): Promise<SiteThemeConfiguration | null> => {
-  const normalizedOptions = typeof options === 'string' ? { tenantSlug: options } : (options ?? {})
-
-  const {
-    tenantSlug,
-    collectionSlug = 'site-settings', // Can be overridden to 'appearance-settings' if using standalone
-    depth,
-    locale,
-    draft,
-    queryParams = {},
-    useGlobal = false, // Set to true if using standalone global instead of collection
-    signal,
-  } = normalizedOptions
-
-  try {
-    if (useGlobal) {
-      // Fetch from global endpoint
-      const params = new URLSearchParams()
-
-      if (typeof depth === 'number') params.set('depth', String(depth))
-      // For globals, keep tenant param for backwards compatibility, and also add where[...] filter
-      if (tenantSlug) {
-        params.set('tenant', tenantSlug)
-        params.set('where[tenant][equals]', String(tenantSlug))
-      }
-
-      Object.entries(queryParams).forEach(([key, value]) => {
-        if (value === undefined) return
-        params.set(key, String(value))
-      })
-
-      const queryString = params.toString()
-      const url = `/api/globals/${collectionSlug}${queryString ? `?${queryString}` : ''}`
-
-      const response = await fetch(url, { signal })
-      if (!response.ok) {
-        throw new Error(`Failed to fetch theme global (status ${response.status})`)
-      }
-
-      const data = (await response.json()) as {
-        themeConfiguration?: SiteThemeConfiguration
-      }
-
-      return data?.themeConfiguration ?? null
-    } else {
-      // Fetch from collection endpoint (legacy/default behavior)
-      const params = new URLSearchParams({ limit: '1' })
-
-      if (typeof depth === 'number') params.set('depth', String(depth))
-      // For collections, use a where[tenant][equals] filter so Payload's find endpoint applies tenant scoping
-      if (tenantSlug) params.set('where[tenant][equals]', String(tenantSlug))
-      if (locale) params.set('locale', locale)
-      if (draft) params.set('draft', 'true')
-
-      Object.entries(queryParams).forEach(([key, value]) => {
-        if (value === undefined) return
-        params.set(key, String(value))
-      })
-
-      const url = `/api/${collectionSlug}?${params.toString()}`
-
-      const response = await fetch(url, { signal })
-      if (!response.ok) {
-        throw new Error(`Failed to fetch theme configuration (status ${response.status})`)
-      }
-
-      const data = (await response.json()) as {
-        docs?: Array<{ themeConfiguration?: SiteThemeConfiguration }>
-      }
-
-      const doc = data.docs?.[0]
-
-      return doc?.themeConfiguration ?? null
-    }
-  } catch (error) {
-    console.warn('Failed to fetch theme configuration:', error)
-    return null
-  }
-}
+export { fetchThemeConfiguration } from './utils/fetchThemeConfiguration.js'
 
 export const getThemePreset = (themeName: string): ThemePreset | null => {
   return allThemePresets.find((preset) => preset.name === themeName) || null
@@ -1086,13 +1016,7 @@ export {
 export type { PluginTranslations, Language, DeepPartial } from './translations.js'
 
 // Native Payload i18n helpers (theme-management namespace)
-export {
-  mergeThemeManagementI18n,
-  getThemeManagementI18nTranslations,
-} from './i18n.js'
-export type {
-  ThemeManagementI18nOptions,
-  ThemeManagementI18nTranslations,
-} from './i18n.js'
+export { mergeThemeManagementI18n, getThemeManagementI18nTranslations } from './i18n.js'
+export type { ThemeManagementI18nOptions, ThemeManagementI18nTranslations } from './i18n.js'
 
 export default themeManagementPlugin

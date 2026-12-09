@@ -1,6 +1,6 @@
 'use client'
 
-import { useFormFields } from '@payloadcms/ui'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import {
   ExternalLink,
   Monitor,
@@ -271,10 +271,7 @@ function linkStyle(c: Choices, p: Palette): React.CSSProperties {
 }
 
 export default function AppearancePreviewField() {
-  const formFields = useFormFields(([state]) => state) as Record<
-    string,
-    { value?: unknown } | undefined
-  >
+  const formFields = useThemeFormFields()
   const lang = useThemeLanguage() as 'en' | 'cs'
   const translations = useThemeTranslations()
   const t = translations.appearancePreview

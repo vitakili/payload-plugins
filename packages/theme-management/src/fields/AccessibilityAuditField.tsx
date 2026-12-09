@@ -1,8 +1,9 @@
 'use client'
 
-import { useForm, useFormFields } from '@payloadcms/ui'
+import { useForm } from '@payloadcms/ui'
 import { AlertTriangle, Check, ShieldCheck, Wand2 } from 'lucide-react'
 import { useMemo } from 'react'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import { useThemeTranslations } from '../hooks/useThemeTranslations.js'
 import { auditThemePalette, type AuditColors, type ContrastPairResult } from '../utils/contrast.js'
 
@@ -30,10 +31,7 @@ const LEVEL_TONE: Record<string, { bg: string; fg: string }> = {
 }
 
 export default function AccessibilityAuditField() {
-  const formFields = useFormFields(([state]) => state) as Record<
-    string,
-    { value?: unknown } | undefined
-  >
+  const formFields = useThemeFormFields()
   const { dispatchFields, setModified } = useForm()
   const tr = useThemeTranslations()
   const t = tr.accessibility
@@ -169,7 +167,12 @@ export default function AccessibilityAuditField() {
                   Aa
                 </span>
                 <span style={{ flex: 1, color: 'var(--theme-elevation-700)' }}>{pairLabel(r)}</span>
-                <span style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--theme-elevation-600)' }}>
+                <span
+                  style={{
+                    fontVariantNumeric: 'tabular-nums',
+                    color: 'var(--theme-elevation-600)',
+                  }}
+                >
                   {r.ratio}:1
                 </span>
                 <span

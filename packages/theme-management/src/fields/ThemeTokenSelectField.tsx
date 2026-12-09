@@ -1,14 +1,15 @@
 'use client'
 
 import { useField } from '@payloadcms/ui'
-import type { SelectFieldClientProps } from 'payload'
 import { Check, ChevronDown } from 'lucide-react'
+import type { SelectFieldClientProps } from 'payload'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { allThemePresets, fetchThemeConfiguration } from '../index.js'
+import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
 import type { SiteThemeConfiguration } from '../payload-types.js'
+import { allThemePresets } from '../presets.js'
 import type { ThemePreset } from '../presets.js'
 import type { FetchThemeConfigurationOptions } from '../types.js'
-import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
+import { fetchThemeConfiguration } from '../utils/fetchThemeConfiguration.js'
 import { inferTenant } from '../utils/inferTenant.js'
 import { resolveThemeConfiguration } from '../utils/resolveThemeConfiguration.js'
 
@@ -550,7 +551,13 @@ export default function ThemeTokenSelectField(props: SelectFieldClientProps) {
         >
           <span style={{ fontWeight: 600 }}>{t.ui.selectedColor}</span> {selectedLabel}
           {selectedColor && selectedColor !== '' && (
-            <span style={{ marginLeft: '8px', fontFamily: 'monospace', color: 'var(--theme-elevation-600)' }}>
+            <span
+              style={{
+                marginLeft: '8px',
+                fontFamily: 'monospace',
+                color: 'var(--theme-elevation-600)',
+              }}
+            >
               ({selectedColor})
             </span>
           )}
@@ -559,4 +566,3 @@ export default function ThemeTokenSelectField(props: SelectFieldClientProps) {
     </div>
   )
 }
-

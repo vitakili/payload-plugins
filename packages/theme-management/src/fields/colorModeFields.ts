@@ -1,4 +1,5 @@
 import type { Field } from 'payload'
+import { validateCssValue } from '../utils/cssSafety.js'
 
 const themeColorPickerComponentPath =
   '@kilivi/payloadcms-theme-management/fields/ThemeColorPickerField'
@@ -241,6 +242,7 @@ function createColorFields(defaults: ColorPalette): Field[] {
     type: 'text',
     label,
     defaultValue: defaults[name],
+    validate: validateCssValue,
     admin: {
       components: {
         Field: themeColorPickerComponentPath,

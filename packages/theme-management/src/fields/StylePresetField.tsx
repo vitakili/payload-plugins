@@ -1,17 +1,18 @@
 'use client'
 
-import { useField, useForm, useFormFields } from '@payloadcms/ui'
+import { useField, useForm } from '@payloadcms/ui'
+import { X } from 'lucide-react'
 import type { TextFieldClientProps } from 'payload'
 import { useCallback, useMemo } from 'react'
-import { X } from 'lucide-react'
 import { AppearanceUndoBar } from '../components/AppearanceSessionControls.js'
+import { getFontCatalogEntry } from '../constants/themeFonts.js'
 import {
   createBulkWriter,
   getAppearanceSession,
   useAppearanceSession,
 } from '../hooks/useAppearanceSession.js'
-import { getFontCatalogEntry } from '../constants/themeFonts.js'
 import { useThemeFonts } from '../hooks/useThemeFonts.js'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
 import {
   allStylePresets,
@@ -160,7 +161,7 @@ export default function StylePresetField(props: TextFieldClientProps) {
   const t = useThemeTranslations()
 
   const { setModified } = useForm()
-  const formFields = useFormFields(([state]) => state) as Record<string, { value?: unknown } | undefined>
+  const formFields = useThemeFormFields()
   const { locks } = useAppearanceSession()
   const fullyLocked = locks.style && locks.fonts
   // The cards show each style's real fonts.
@@ -177,7 +178,8 @@ export default function StylePresetField(props: TextFieldClientProps) {
       const { locks: current } = getAppearanceSession()
 
       if (!current.style) {
-        if (preset.borderRadius !== undefined) writer.write(`${basePath}.borderRadius`, preset.borderRadius)
+        if (preset.borderRadius !== undefined)
+          writer.write(`${basePath}.borderRadius`, preset.borderRadius)
         if (preset.animationLevel !== undefined)
           writer.write(`${basePath}.animationLevel`, preset.animationLevel)
         if (preset.spacing !== undefined)
@@ -302,7 +304,9 @@ export default function StylePresetField(props: TextFieldClientProps) {
                       gap: '0',
                       padding: '0',
                       borderRadius: '10px',
-                      border: isSelected ? `2px solid ${accent}` : '2px solid var(--theme-elevation-150)',
+                      border: isSelected
+                        ? `2px solid ${accent}`
+                        : '2px solid var(--theme-elevation-150)',
                       background: 'var(--theme-elevation-50)',
                       cursor: fullyLocked ? 'not-allowed' : 'pointer',
                       opacity: fullyLocked && !isSelected ? 0.6 : 1,

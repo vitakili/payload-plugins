@@ -2,6 +2,38 @@
 
 ## [Unreleased]
 
+### 🔒 Security
+
+- **Editor values can no longer run a script on the site.** Custom CSS, the 22 colour tokens and custom font stacks went unescaped into the `<style>` element in `<head>`, so `red}</style><script>…` ran on every page — past any "custom code" permission the app has. CSS is now escaped at every output (`ServerThemeInjector`, `ThemeFontFaces`; `ThemeLivePreviewSync` writes `textContent`), colour and font-stack fields reject `; { } < > \` and comments with a translated message, stored values that could leave their declaration are dropped, and theme names are quoted in selectors.
+- **The revalidation endpoint is no longer open.** Without `cacheRevalidation.secret` anyone could flush the theme cache. It now accepts a signed-in user, or the secret in `x-theme-revalidate-secret` — `cacheRevalidation.secret` when set, otherwise the app's existing `PAYLOAD_SECRET`. No new environment variable.
+- **No open redirect from the preview route.** `?pageSlug=/evil.example` redirected to `//evil.example`; slugs are now same-origin path segments. Secrets are compared in constant time.
+
+### ⚡ Admin performance
+
+- **Typing anywhere no longer re-renders the appearance fields.** Six fields (preview, theme and style pickers, palette generator, contrast audit, export) subscribed to the whole form; they now follow `themeConfiguration.*` only (`useThemeFormFields`).
+- **Lighter admin bundle.** Client fields imported the package root (plugin, every preset, server endpoints): `ThemeTokenSelectField` pulled ~513 KiB of modules, now ~142 KiB; `ThemePreviewField` ~563 → ~204 KiB. `fetchThemeConfiguration` lives in its own module (still exported from the root).
+- **~46 KB less in every admin page's config.** The built-in presets are no longer copied into `admin.custom`; only a consumer's own `themePresets` are.
+- Colour-token fields in one form share a single request.
+
+### 🐛 Fixes
+
+- Opening the appearance settings no longer marks the form as modified (colour pickers echoed the loaded value back). Colour fields now show their validation error.
+- `auto` colour mode follows a system light/dark switch also when the visitor toggle is off; blocked `localStorage` no longer stops the theme script. `ThemeProvider` ignores a stored visitor choice when the toggle is off, as the init script does.
+- The injected preview route (`livePreview.injectRoute`) was registered at `/theme/revalidate`; it is `/theme/preview` as documented.
+- A re-run of the plugin removes only its own tab (found by its `themeConfiguration` field), not an app tab that happens to be labelled "Appearance" / "Vzhled".
+- `revalidateTag(tag, { expire: 0 })` for Next 16 (same immediate expiry as before; Next 15 ignores the argument).
+- The font stylesheet cache reads no clock, so `ServerThemeInjector` no longer breaks a Cache Components prerender on that account.
+
+### 🧩 Options
+
+- `animationLevel` is shown to every editor; `enableAdvancedFeatures` now only gates the custom CSS editor.
+- `includeColorModeToggle: false` hides only the visitor colour-mode settings; palettes, contrast audit and export stay. **Postgres:** with that option off, the palette columns now exist — create a migration.
+- New `access` option for the standalone global. `includeBrandIdentity` is deprecated (it never did anything).
+
+## [2.4.0] - 2026-11-02
+
+Published to npm as 2.3.0 (2026-10-25), 2.3.1 (2026-10-27) and 2.4.0 (2026-11-02).
+
 ### 🗂️ The appearance tab is split into sub-tabs
 
 - **Colours · Typography · Style & effects · Components · Advanced** instead of one column of collapsibles. The tabs are unnamed, so they are presentational only: every value keeps its `themeConfiguration.*` path and no stored document changes shape (no migration).

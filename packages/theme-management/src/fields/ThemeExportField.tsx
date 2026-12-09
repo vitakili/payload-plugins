@@ -1,8 +1,8 @@
 'use client'
 
-import { useFormFields } from '@payloadcms/ui'
 import { Braces, Copy, Download, FileCode } from 'lucide-react'
 import { useCallback, useState } from 'react'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import { useThemeTranslations } from '../hooks/useThemeTranslations.js'
 import {
   generateDesignTokensJson,
@@ -37,10 +37,7 @@ const COLOR_KEYS = [
  * Tailwind theme config (v4 `@theme inline` / v3 `theme.extend`).
  */
 export default function ThemeExportField() {
-  const formFields = useFormFields(([state]) => state) as Record<
-    string,
-    { value?: unknown } | undefined
-  >
+  const formFields = useThemeFormFields()
   const t = useThemeTranslations().themeExport
   const [copied, setCopied] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
@@ -130,7 +127,11 @@ export default function ThemeExportField() {
           type="button"
           style={btnStyle}
           onClick={() =>
-            download('theme.tokens.json', generateDesignTokensJson(buildConfig()), 'application/json')
+            download(
+              'theme.tokens.json',
+              generateDesignTokensJson(buildConfig()),
+              'application/json',
+            )
           }
         >
           <Braces size={14} aria-hidden />
@@ -165,7 +166,10 @@ export default function ThemeExportField() {
           {t.tailwindV3}
         </button>
       </div>
-      <div role="status" style={{ marginTop: '8px', fontSize: '12px', color: 'var(--theme-error-600)' }}>
+      <div
+        role="status"
+        style={{ marginTop: '8px', fontSize: '12px', color: 'var(--theme-error-600)' }}
+      >
         {copyFailed ? t.copyFailed : null}
       </div>
     </div>

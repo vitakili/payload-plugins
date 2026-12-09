@@ -108,7 +108,11 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
     (newMode: Mode | null) => {
       setMode(newMode)
       if (newMode && typeof window !== 'undefined') {
-        localStorage.setItem(modeLocalStorageKey, newMode)
+        try {
+          localStorage.setItem(modeLocalStorageKey, newMode)
+        } catch {
+          // Blocked storage: the choice lasts for this page view only.
+        }
         applyMode(newMode)
       }
     },
@@ -118,7 +122,16 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   // Restore mode from localStorage on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const storedMode = localStorage.getItem(modeLocalStorageKey) as Mode | null
+      // A visitor's pick only counts where the site offers the toggle (as in
+      // InitTheme); storage may also be blocked altogether.
+      let storedMode: Mode | null = null
+      try {
+        storedMode = allowColorModeToggle
+          ? (localStorage.getItem(modeLocalStorageKey) as Mode | null)
+          : null
+      } catch {
+        storedMode = null
+      }
       if (storedMode && ['light', 'dark', 'auto'].includes(storedMode)) {
         setMode(storedMode)
         applyMode(storedMode)
@@ -130,7 +143,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
         applyMode(initialMode || defaultMode)
       }
     }
-  }, [applyMode, initialMode])
+  }, [applyMode, initialMode, allowColorModeToggle])
 
   // Listen for system color-scheme changes (only relevant when mode === 'auto')
   useEffect(() => {

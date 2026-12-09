@@ -1,5 +1,6 @@
 import type { ThemeTypographyPreset } from '../presets.js'
 import { borderRadiusPresets } from '../providers/Theme/themeConfig.js'
+import { cssStringContent } from './cssSafety.js'
 import type { ResolvedThemeConfiguration } from './resolveThemeConfiguration.js'
 
 type ThemeConfiguration = Omit<ResolvedThemeConfiguration, 'typography'> & {
@@ -23,7 +24,9 @@ type ThemeConfigurationWithCustomization = ThemeConfiguration & {
 export function generateThemeCSS(config: ThemeConfiguration): string {
   const cssRules: string[] = []
   const customization = (config as ThemeConfigurationWithCustomization).customization
-  const themeSelector = config.theme ? `:root[data-theme='${config.theme}']` : ':root'
+  const themeSelector = config.theme
+    ? `:root[data-theme='${cssStringContent(config.theme)}']`
+    : ':root'
 
   // ── :root block — CSS custom properties ─────────────────────────────────
   cssRules.push(`${themeSelector} {`)
@@ -276,7 +279,9 @@ function applyTypographyBaseRules(rules: string[], config: ThemeConfiguration): 
   rules.push(
     '  font-family: var(--typography-headingFamily, var(--typography-fontFamily, inherit));',
   )
-  rules.push('  font-weight: var(--typography-headingWeight, var(--typography-fontWeights-bold, 700));')
+  rules.push(
+    '  font-weight: var(--typography-headingWeight, var(--typography-fontWeights-bold, 700));',
+  )
   rules.push('  letter-spacing: var(--typography-headingLetterSpacing, normal);')
   rules.push('  text-transform: var(--typography-headingTransform, none);')
   rules.push('}')
@@ -419,10 +424,7 @@ function applyEffectElementRules(rules: string[], config: ThemeConfiguration): v
 
   // ── Card border style / width (effect rules below may still replace it) ──
   // Skipped for the field defaults (solid / 1px) so existing cards are unchanged.
-  if (
-    ve?.borderStyle &&
-    (ve.borderStyle !== 'solid' || (ve.borderWidth ?? '1px') !== '1px')
-  ) {
+  if (ve?.borderStyle && (ve.borderStyle !== 'solid' || (ve.borderWidth ?? '1px') !== '1px')) {
     rules.push(`html[data-border-style] [data-card] {`)
     rules.push(`  border-style: var(--border-style, solid);`)
     rules.push(`  border-width: var(--border-width, 1px);`)
@@ -666,7 +668,9 @@ function applyEffectElementRules(rules: string[], config: ThemeConfiguration): v
     rules.push(`  box-shadow: none !important;`)
     rules.push(`}`)
     rules.push(`html[data-button-variant='outlined'] [data-btn]:hover {`)
-    rules.push(`  background-color: color-mix(in srgb, var(--primary) 10%, transparent) !important;`)
+    rules.push(
+      `  background-color: color-mix(in srgb, var(--primary) 10%, transparent) !important;`,
+    )
     rules.push(`}`)
   } else if (cs?.buttonVariant === 'ghost') {
     rules.push(`html[data-button-variant='ghost'] [data-btn] {`)
@@ -676,7 +680,9 @@ function applyEffectElementRules(rules: string[], config: ThemeConfiguration): v
     rules.push(`  box-shadow: none !important;`)
     rules.push(`}`)
     rules.push(`html[data-button-variant='ghost'] [data-btn]:hover {`)
-    rules.push(`  background-color: color-mix(in srgb, var(--primary) 10%, transparent) !important;`)
+    rules.push(
+      `  background-color: color-mix(in srgb, var(--primary) 10%, transparent) !important;`,
+    )
     rules.push(`}`)
   }
 
@@ -742,7 +748,9 @@ function applyEffectElementRules(rules: string[], config: ThemeConfiguration): v
     const sel = `html[data-image-style='${style}'] [data-img], html[data-image-style='${style}'] .themed-image`
     const hoverSel = `html[data-image-style='${style}'] [data-img]:hover, html[data-image-style='${style}'] .themed-image:hover`
     if (style === 'rounded') {
-      rules.push(`${sel} { border-radius: var(--radius-large, 1rem) !important; overflow: hidden; }`)
+      rules.push(
+        `${sel} { border-radius: var(--radius-large, 1rem) !important; overflow: hidden; }`,
+      )
     } else if (style === 'circle') {
       rules.push(
         `${sel} { border-radius: 9999px !important; aspect-ratio: 1 / 1; object-fit: cover; }`,

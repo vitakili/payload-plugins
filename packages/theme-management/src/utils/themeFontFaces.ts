@@ -121,7 +121,9 @@ export function parseGoogleFontFaces(css: string): ParsedFontFace[] {
 /** `https://fonts.gstatic.com/s/inter/…woff2` → the plugin's file endpoint (anything else unchanged). */
 export const selfHostedFontUrl = (url: string, fileEndpoint: string): string => {
   const path = /^https:\/\/fonts\.gstatic\.com\/(.+)$/.exec(url)?.[1]
-  return path && FONT_FILE_PATTERN.test(path) ? `${fileEndpoint}?p=${encodeURIComponent(path)}` : url
+  return path && FONT_FILE_PATTERN.test(path)
+    ? `${fileEndpoint}?p=${encodeURIComponent(path)}`
+    : url
 }
 
 /** Rewrites fonts.gstatic.com URLs in Google's CSS to the self-hosted file endpoint. */
@@ -190,21 +192,34 @@ export interface LoadThemeFontFacesOptions {
   exclude?: Iterable<string>
 }
 
-const SUCCESS_TTL_MS = 24 * 60 * 60 * 1000
-// A failed fetch is retried after a minute, not on every render.
-const FAILURE_TTL_MS = 60 * 1000
+// No clock on this path: under Next's Cache Components, reading the current
+// time while rendering fails the prerender. A stylesheet that loaded stays until
+// it is pushed out (Google versions its font files, and a deploy restarts the
+// process); one that failed is retried after a number of lookups instead of
+// after a minute, so an outage costs one fetch per few renders, not one each.
+const FAILURE_RETRY_AFTER = 20
 const FETCH_TIMEOUT_MS = 2500
 const MAX_CACHED = 64
 
-const cache = new Map<string, { value: ThemeFontFaces; expires: number }>()
+const cache = new Map<string, { value: ThemeFontFaces; retryIn?: number }>()
 const EMPTY: ThemeFontFaces = { css: '', primaryFiles: {} }
 
-function remember(key: string, value: ThemeFontFaces, ttl: number) {
+function remember(key: string, value: ThemeFontFaces, failed = false) {
+  cache.delete(key)
   if (cache.size >= MAX_CACHED) {
     const oldest = cache.keys().next().value
     if (oldest !== undefined) cache.delete(oldest)
   }
-  cache.set(key, { value, expires: Date.now() + ttl })
+  cache.set(key, failed ? { value, retryIn: FAILURE_RETRY_AFTER } : { value })
+}
+
+/** The cached stylesheet, or undefined when it has to be (re)fetched. */
+function recall(key: string): ThemeFontFaces | undefined {
+  const entry = cache.get(key)
+  if (!entry) return undefined
+  if (entry.retryIn === undefined) return entry.value
+  entry.retryIn -= 1
+  return entry.retryIn > 0 ? entry.value : undefined
 }
 
 /**
@@ -224,8 +239,8 @@ export async function loadThemeFontFaces(
 
   const fileEndpoint = `${apiRoute}${THEME_FONTS_FILE_PATH}`
   const key = [families.join(','), subsets.join(','), fileEndpoint].join('|')
-  const cached = cache.get(key)
-  if (cached && cached.expires > Date.now()) return cached.value
+  const cached = recall(key)
+  if (cached) return cached
 
   try {
     const response = await fetch(href, {
@@ -249,11 +264,13 @@ export async function loadThemeFontFaces(
     }
 
     const value = { css: renderFontFaces(faces, fileEndpoint), primaryFiles }
-    remember(key, value, SUCCESS_TTL_MS)
+    remember(key, value)
     return value
   } catch (error) {
-    console.warn(`Theme Management Plugin: could not load fonts (${families.join(', ')}): ${String(error)}`)
-    remember(key, EMPTY, FAILURE_TTL_MS)
+    console.warn(
+      `Theme Management Plugin: could not load fonts (${families.join(', ')}): ${String(error)}`,
+    )
+    remember(key, EMPTY, true)
     return EMPTY
   }
 }

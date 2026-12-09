@@ -7,7 +7,12 @@ declare module '@payloadcms/ui' {
     openModal: (slug?: string) => void
     closeModal: (slug?: string) => void
   }
-  export function useField<T = any>(opts: any): { value: T; setValue: (v: T) => void }
+  export function useField<T = any>(opts: any): {
+    value: T
+    setValue: (v: T, disableModifyingForm?: boolean) => void
+    showError?: boolean
+    errorMessage?: string
+  }
   export function useForm(): any
   export function useFormFields<T = any>(selector?: (args: any) => T): T
   export function useTranslation(): {

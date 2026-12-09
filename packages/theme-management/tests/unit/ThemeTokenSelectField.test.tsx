@@ -17,7 +17,7 @@ jest.mock('@payloadcms/ui', () => ({
   })),
 }))
 
-jest.mock('../../src/index.js', () => ({
+jest.mock('../../src/utils/fetchThemeConfiguration.js', () => ({
   fetchThemeConfiguration: jest.fn(async (opts: any) => {
     return {
       lightMode: {
@@ -77,7 +77,7 @@ describe('ThemeTokenSelectField', () => {
     })
 
     // Verify fetchThemeConfiguration called and tenant param included
-    const { fetchThemeConfiguration } = await import('../../src/index.js')
+    const { fetchThemeConfiguration } = await import('../../src/utils/fetchThemeConfiguration.js')
     expect(fetchThemeConfiguration).toHaveBeenCalled()
     const calledWith = (fetchThemeConfiguration as jest.Mock).mock.calls[0][0]
     expect(calledWith).toBeDefined()
@@ -89,7 +89,7 @@ describe('ThemeTokenSelectField', () => {
   it('prefers tenant from form values over cookie (string path)', async () => {
     jest.resetAllMocks()
     // re-set index mocks after resetAllMocks
-    const indexMock = require('../../src/index.js')
+    const indexMock = require('../../src/utils/fetchThemeConfiguration.js')
     indexMock.fetchThemeConfiguration = jest.fn(async (opts: any) => ({
       lightMode: {
         primary: '#112233',
@@ -142,7 +142,7 @@ describe('ThemeTokenSelectField', () => {
       expect(screen.getByRole('combobox')).toBeDefined()
     })
 
-    const { fetchThemeConfiguration } = await import('../../src/index.js')
+    const { fetchThemeConfiguration } = await import('../../src/utils/fetchThemeConfiguration.js')
     const calledWith = (fetchThemeConfiguration as jest.Mock).mock.calls[0][0]
     expect(calledWith.tenantSlug === 'FormTenant' || calledWith.tenantSlug === 'formtenant').toBe(
       true,
@@ -152,7 +152,7 @@ describe('ThemeTokenSelectField', () => {
   it('prefers tenant from form relation object (id) over cookie', async () => {
     jest.resetAllMocks()
     // re-set index mocks after resetAllMocks
-    const indexMock = require('../../src/index.js')
+    const indexMock = require('../../src/utils/fetchThemeConfiguration.js')
     indexMock.fetchThemeConfiguration = jest.fn(async (opts: any) => ({
       lightMode: {
         primary: '#112233',
@@ -203,7 +203,7 @@ describe('ThemeTokenSelectField', () => {
       expect(screen.getByRole('combobox')).toBeDefined()
     })
 
-    const { fetchThemeConfiguration } = await import('../../src/index.js')
+    const { fetchThemeConfiguration } = await import('../../src/utils/fetchThemeConfiguration.js')
     const calledWith = (fetchThemeConfiguration as jest.Mock).mock.calls[0][0]
     expect(calledWith.tenantSlug === 'tenant-123').toBe(true)
   })
@@ -211,7 +211,7 @@ describe('ThemeTokenSelectField', () => {
   it('prefers form tenant id over slug when both present', async () => {
     jest.resetAllMocks()
     // re-set index mocks after resetAllMocks
-    const indexMock = require('../../src/index.js')
+    const indexMock = require('../../src/utils/fetchThemeConfiguration.js')
     indexMock.fetchThemeConfiguration = jest.fn(async (opts: any) => ({
       lightMode: {
         primary: '#112233',
@@ -262,14 +262,14 @@ describe('ThemeTokenSelectField', () => {
       expect(screen.getByRole('combobox')).toBeDefined()
     })
 
-    const { fetchThemeConfiguration: fetch2 } = await import('../../src/index.js')
+    const { fetchThemeConfiguration: fetch2 } = await import('../../src/utils/fetchThemeConfiguration.js')
     const calledWith2 = (fetch2 as jest.Mock).mock.calls[0][0]
     expect(calledWith2.tenantSlug === 'tenant-456').toBe(true)
   })
 
   it('applies inferred tenant when custom.fetchThemeConfigurationOptions is an empty object', async () => {
     jest.resetAllMocks()
-    const indexMock = require('../../src/index.js')
+    const indexMock = require('../../src/utils/fetchThemeConfiguration.js')
     indexMock.fetchThemeConfiguration = jest.fn(async (opts: any) => ({
       lightMode: {
         primary: '#112233',
@@ -320,7 +320,7 @@ describe('ThemeTokenSelectField', () => {
       expect(screen.getByRole('combobox')).toBeDefined()
     })
 
-    const { fetchThemeConfiguration: fetch3 } = await import('../../src/index.js')
+    const { fetchThemeConfiguration: fetch3 } = await import('../../src/utils/fetchThemeConfiguration.js')
     const calledWith3 = (fetch3 as jest.Mock).mock.calls[0][0]
     expect(calledWith3.tenantSlug === 'FormTenant').toBe(true)
   })

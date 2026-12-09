@@ -5,22 +5,23 @@ import { useField, useForm, useFormFields } from '@payloadcms/ui'
 import { ChevronDown, ChevronRight, Moon, Palette, Sun, type LucideIcon } from 'lucide-react'
 import type { SelectFieldClientProps } from 'payload'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { AppearanceLocks, AppearanceUndoBar } from '../components/AppearanceSessionControls.js'
 import type {
   ResolvedTypographyPreview,
   TypographySelection,
 } from '../components/typographyPreviewUtils.js'
 import { resolveTypographyPreview } from '../components/typographyPreviewUtils.js'
-import { allThemePresets } from '../index.js'
-import type { ThemePreset, ThemeTypographyPreset } from '../presets.js'
-import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
-import PaletteGeneratorField from './PaletteGeneratorField.js'
-import { borderRadiusPresets } from '../providers/Theme/themeConfig.js'
-import { darkModeDefaults, lightModeDefaults } from './colorModeFields.js'
-import { parseThemePresetInput } from '../utils/customThemePresets.js'
-import { resolveLocalizedText } from '../utils/localizedText.js'
-import { AppearanceLocks, AppearanceUndoBar } from '../components/AppearanceSessionControls.js'
 import { createBulkWriter, getAppearanceSession } from '../hooks/useAppearanceSession.js'
 import { useNativeLivePreview } from '../hooks/useNativeLivePreview.js'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
+import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
+import { allThemePresets } from '../presets.js'
+import type { ThemePreset, ThemeTypographyPreset } from '../presets.js'
+import { borderRadiusPresets } from '../providers/Theme/themeConfig.js'
+import { parseThemePresetInput } from '../utils/customThemePresets.js'
+import { resolveLocalizedText } from '../utils/localizedText.js'
+import { darkModeDefaults, lightModeDefaults } from './colorModeFields.js'
+import PaletteGeneratorField from './PaletteGeneratorField.js'
 
 interface ColorModeColors {
   background?: string
@@ -71,7 +72,13 @@ interface ModePreviewProps {
   }
 }
 
-function ModePreview({ icon: Icon, title, colors, typography, radius }: Readonly<ModePreviewProps>) {
+function ModePreview({
+  icon: Icon,
+  title,
+  colors,
+  typography,
+  radius,
+}: Readonly<ModePreviewProps>) {
   const t = useThemeTranslations()
   const background = colors.background ?? '#ffffff'
   const foreground = colors.foreground ?? '#0a0a0a'
@@ -323,7 +330,7 @@ export default function ThemePreviewField(props: SelectFieldClientProps) {
   const fallbackTheme = baseThemePresets[0]?.name ?? 'cool'
   const { value: selectedTheme, setValue } = useField<string>({ path })
   const { dispatchFields } = useForm()
-  const formFields = useFormFields(([formState]: any) => formState)
+  const formFields = useThemeFormFields()
   const hasAppliedInitialPresetRef = useRef(false)
   const [previewOpen, setPreviewOpen] = useState(true)
   // Preset list starts collapsed once a theme is already selected so the
@@ -639,9 +646,7 @@ export default function ThemePreviewField(props: SelectFieldClientProps) {
             )}
             <span className="theme-preset-summary__info">
               <span className="theme-label">{activePreset?.label ?? t.ui.choosePreset}</span>
-              <span className="theme-name">
-                {`${presetCount} ${t.ui.presetCount}`}
-              </span>
+              <span className="theme-name">{`${presetCount} ${t.ui.presetCount}`}</span>
             </span>
             <span className="theme-swatches" aria-hidden="true">
               {summarySwatches.map((color, index) => (

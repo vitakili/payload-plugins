@@ -17,49 +17,50 @@ import { modeLocalStorageKey } from '../providers/Theme/shared.js'
 export const InitTheme: React.FC = () => {
   const scriptContent = `
   (function () {
-    function getImplicitModePreference() {
-      var mediaQuery = '(prefers-color-scheme: dark)'
-      var mql = window.matchMedia(mediaQuery)
-      return mql.matches ? 'dark' : 'light'
-    }
+    var root = document.documentElement
+    var dark = window.matchMedia('(prefers-color-scheme: dark)')
 
     function modeIsValid(mode) {
       return mode === 'light' || mode === 'dark'
     }
 
-    // Get current mode from server-set attribute
-    var currentMode = document.documentElement.getAttribute('data-theme-mode')
-    var allowToggle = document.documentElement.getAttribute('data-allow-color-mode-toggle') === 'true'
-    
-    // Only override mode if admin allows toggle and user has preference
-    if (allowToggle) {
-      var modePreference = window.localStorage.getItem('${modeLocalStorageKey}')
-      
-      if (modeIsValid(modePreference)) {
-        currentMode = modePreference
-      } else if (currentMode === 'auto') {
-        currentMode = getImplicitModePreference()
+    // Storage can be blocked (privacy settings, sandboxed iframes): reading it
+    // must not stop the theme from being applied.
+    function storedMode() {
+      try {
+        return window.localStorage.getItem('${modeLocalStorageKey}')
+      } catch (e) {
+        return null
       }
-    } else if (currentMode === 'auto') {
-      // Admin set auto mode - use system preference
-      currentMode = getImplicitModePreference()
     }
 
-    // Apply the determined mode
-    if (currentMode && modeIsValid(currentMode)) {
-      document.documentElement.setAttribute('data-theme-mode', currentMode)
+    // The site's setting, as rendered by the server, before anything overrides it.
+    var configuredMode = root.getAttribute('data-theme-mode')
+    var allowToggle = root.getAttribute('data-allow-color-mode-toggle') === 'true'
+
+    // Follows the system: the site is set to auto and the visitor has not
+    // picked a mode (a stored pick only counts where the toggle is offered).
+    function followsSystem() {
+      return !(allowToggle && modeIsValid(storedMode()))
     }
 
-    // Listen for system theme changes only when needed
-    if (allowToggle || currentMode === 'auto') {
-      var mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-      mediaQuery.addEventListener('change', function(e) {
-        var shouldUpdate = allowToggle 
-          ? !window.localStorage.getItem('${modeLocalStorageKey}')
-          : document.documentElement.getAttribute('data-theme-mode') === 'auto'
-        
-        if (shouldUpdate) {
-          document.documentElement.setAttribute('data-theme-mode', e.matches ? 'dark' : 'light')
+    var mode = configuredMode
+    if (allowToggle && modeIsValid(storedMode())) {
+      mode = storedMode()
+    } else if (configuredMode === 'auto') {
+      mode = dark.matches ? 'dark' : 'light'
+    }
+
+    if (modeIsValid(mode)) {
+      root.setAttribute('data-theme-mode', mode)
+    }
+
+    // The resolved mode replaces 'auto' on <html>, so later changes are judged
+    // against the configured mode captured above, not the attribute.
+    if (configuredMode === 'auto') {
+      dark.addEventListener('change', function (e) {
+        if (followsSystem()) {
+          root.setAttribute('data-theme-mode', e.matches ? 'dark' : 'light')
         }
       })
     }

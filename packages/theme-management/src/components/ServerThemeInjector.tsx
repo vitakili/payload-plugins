@@ -1,12 +1,13 @@
 import { buildThemeFontsHref, type ThemeFontLoading } from '../constants/themeFonts.js'
-import { loadThemeFontFaces } from '../utils/themeFontFaces.js'
 import type { ThemeTypographyPreset } from '../presets.js'
 import { getBorderRadiusConfig } from '../providers/Theme/themeConfig.js'
 import type { ThemeDefaults } from '../providers/Theme/types.js'
+import { escapeStyleText } from '../utils/cssSafety.js'
 import { resolveThemeConfiguration } from '../utils/resolveThemeConfiguration.js'
 import type { ResolvedThemeConfiguration } from '../utils/resolveThemeConfiguration.js'
 import { createFallbackCriticalCSS, getThemeCriticalCSS } from '../utils/themeAssets.js'
 import { generateThemeColorsCss } from '../utils/themeColors.js'
+import { loadThemeFontFaces } from '../utils/themeFontFaces.js'
 import { generateThemeCSS } from '../utils/themeUtils.js'
 import { InitTheme } from './InitTheme.js'
 
@@ -157,11 +158,7 @@ ${borderRadiusCSS}
   // `color-scheme` makes native UI (form controls, scrollbars) match the theme and
   // avoids a white flash on dark sites. Fixed mode → single scheme; toggle/auto → both.
   const colorScheme =
-    allowColorModeToggle === false
-      ? colorMode === 'dark'
-        ? 'dark'
-        : 'light'
-      : 'light dark'
+    allowColorModeToggle === false ? (colorMode === 'dark' ? 'dark' : 'light') : 'light dark'
   const colorSchemeBlock = `:root {\n  color-scheme: ${colorScheme};\n}`
 
   const combinedCSS = [
@@ -198,10 +195,19 @@ ${borderRadiusCSS}
       {/* `precedence` lets React 19 hoist the stylesheet into <head> and de-duplicate it. */}
       {fontsHref ? <link rel="stylesheet" href={fontsHref} precedence="theme-fonts" /> : null}
       {preloadHref ? (
-        <link rel="preload" href={preloadHref} as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link
+          rel="preload"
+          href={preloadHref}
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
       ) : null}
       {fontFaces?.css ? (
-        <style id="theme-font-faces" dangerouslySetInnerHTML={{ __html: fontFaces.css }} />
+        <style
+          id="theme-font-faces"
+          dangerouslySetInnerHTML={{ __html: escapeStyleText(fontFaces.css) }}
+        />
       ) : null}
       {emitBothSchemes ? (
         <>
@@ -220,8 +226,10 @@ ${borderRadiusCSS}
       )}
       <style
         id="theme-critical-css"
+        // Editor-written values (custom CSS, colours, font stacks) must not be
+        // able to close this element: `</style>` would start real HTML.
         dangerouslySetInnerHTML={{
-          __html: combinedCSS,
+          __html: escapeStyleText(combinedCSS),
         }}
       />
     </>

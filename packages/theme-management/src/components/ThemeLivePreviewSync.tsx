@@ -64,7 +64,9 @@ export const ThemeLivePreviewSync: React.FC<ThemeLivePreviewSyncProps> = ({
       document.head.appendChild(styleElement)
     }
 
-    styleElement.innerHTML = runtime.css
+    // textContent, not innerHTML: the CSS carries editor-written values, and
+    // markup inside it must stay text.
+    styleElement.textContent = runtime.css
 
     const fontsLinkId = `${styleElementId}-fonts`
     let fontsLink = document.getElementById(fontsLinkId) as HTMLLinkElement | null

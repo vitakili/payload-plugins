@@ -6,7 +6,7 @@ import type { TextFieldClientComponent } from 'payload'
 import { HexColorInput, HexColorPicker } from 'react-colorful'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
-import { cssColorToHex as toHex, getContrastRatio } from '../utils/contrast.js'
+import { getContrastRatio, cssColorToHex as toHex } from '../utils/contrast.js'
 import { resolveLocalizedText } from '../utils/localizedText.js'
 
 // Import CSS for styling
@@ -67,7 +67,7 @@ const QUICK_COLORS = [
 ]
 
 const ThemeColorPickerField: TextFieldClientComponent = ({ field, path }) => {
-  const { value, setValue } = useField<string>({ path })
+  const { value, setValue, showError, errorMessage } = useField<string>({ path })
   const t = useThemeTranslations()
   const language = useThemeLanguage()
   const inputId = useId()
@@ -133,12 +133,13 @@ const ThemeColorPickerField: TextFieldClientComponent = ({ field, path }) => {
     }
   }, [isDragging])
 
-  // Only update parent setValue when drag completes
+  // Only update parent setValue when drag completes — and only for a real
+  // change: echoing the loaded value back marked a just-opened form as modified.
   useEffect(() => {
-    if (!isDragging) {
+    if (!isDragging && localValue !== (value || '')) {
       setValue(localValue)
     }
-  }, [isDragging, localValue, setValue])
+  }, [isDragging, localValue, setValue, value])
 
   const handleHexChange = useCallback((hex: string) => {
     setHexValue(hex)
@@ -220,8 +221,15 @@ const ThemeColorPickerField: TextFieldClientComponent = ({ field, path }) => {
             aria-describedby={description ? descriptionId : undefined}
             spellCheck={false}
             className="color-text-input"
+            aria-invalid={showError || undefined}
           />
         </div>
+
+        {showError && errorMessage ? (
+          <div className="color-field-error" role="alert">
+            {errorMessage}
+          </div>
+        ) : null}
 
         {pairSample ? (
           <div className="color-contrast-row">

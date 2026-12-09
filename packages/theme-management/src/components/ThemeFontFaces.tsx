@@ -1,3 +1,4 @@
+import { escapeStyleText } from '../utils/cssSafety.js'
 import { DEFAULT_FONT_SUBSETS, loadThemeFontFaces } from '../utils/themeFontFaces.js'
 
 interface ThemeFontFacesProps {
@@ -22,5 +23,7 @@ export async function ThemeFontFaces({
   subsets = DEFAULT_FONT_SUBSETS,
 }: Readonly<ThemeFontFacesProps>) {
   const { css } = await loadThemeFontFaces(fonts, { apiRoute, subsets })
-  return css ? <style data-theme-font-faces="" dangerouslySetInnerHTML={{ __html: css }} /> : null
+  return css ? (
+    <style data-theme-font-faces="" dangerouslySetInnerHTML={{ __html: escapeStyleText(css) }} />
+  ) : null
 }

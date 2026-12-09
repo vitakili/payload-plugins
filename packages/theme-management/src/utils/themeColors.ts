@@ -1,3 +1,5 @@
+import { cssStringContent, isSafeCssValue } from './cssSafety.js'
+
 interface ColorMode {
   background?: string | null
   foreground?: string | null
@@ -113,7 +115,8 @@ export function generateColorModeCss(
 
   const cssVariables = COLOR_VARIABLE_MAP.reduce<string[]>((acc, { key, variable }) => {
     const value = normalizeColor(colors[key])
-    if (!value) return acc
+    // A stored value that could leave its declaration is dropped, not emitted.
+    if (!value || !isSafeCssValue(value)) return acc
     acc.push(`${variable}: ${normalizeToCssColor(value)};`)
     return acc
   }, [])
@@ -146,9 +149,10 @@ export function generateThemeColorsCss(options: GenerateThemeColorsOptions): str
 function buildSelector(themeName: string | undefined, isDark: boolean): string {
   if (themeName) {
     if (isDark) {
-      return `:root[data-theme='${themeName}'][data-theme-mode='dark'], .dark[data-theme='${themeName}']`
+      const name = cssStringContent(themeName)
+      return `:root[data-theme='${name}'][data-theme-mode='dark'], .dark[data-theme='${name}']`
     }
-    return `:root[data-theme='${themeName}']`
+    return `:root[data-theme='${cssStringContent(themeName)}']`
   }
 
   if (isDark) {

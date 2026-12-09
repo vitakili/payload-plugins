@@ -1,4 +1,4 @@
-import type { Field } from 'payload'
+import type { Field, GlobalConfig } from 'payload'
 import type { ThemeManagementI18nOptions } from './i18n.js'
 import type { ThemePreset } from './presets.js'
 
@@ -66,7 +66,12 @@ export interface ThemeManagementCacheRevalidationOptions {
   injectRoute?: boolean
   /** Endpoint path under Payload API (default: '/theme/revalidate') */
   routePath?: string
-  /** Optional shared secret checked against header/body/query before revalidation */
+  /**
+   * Shared secret for the revalidation endpoint, sent as the
+   * `x-theme-revalidate-secret` header (or `secret` in the body/query).
+   * Default: the app's PAYLOAD_SECRET (`config.secret`). A signed-in user may
+   * always call it.
+   */
   secret?: string
   /** Additional tags to revalidate together with the default global tag */
   tags?: string[]
@@ -83,13 +88,22 @@ export interface ThemeManagementPluginOptions {
   useStandaloneCollection?: boolean
   /** Name of the standalone collection (default: 'appearance-settings') */
   standaloneCollectionSlug?: string
+  /**
+   * Access control for the standalone global (`useStandaloneCollection`).
+   * Default: public read, any signed-in user may update.
+   */
+  access?: GlobalConfig['access']
   /** Label for the standalone collection (default: 'Appearance Settings') */
   standaloneCollectionLabel?: string | Record<string, string>
   /** Theme presets available to editors */
   themePresets?: ThemePreset[]
   /** Default preset name when no value is stored */
   defaultTheme?: string
-  /** Allow editors to toggle between light / dark / auto modes */
+  /**
+   * Offer the visitor's colour mode settings (default mode, light/dark toggle).
+   * The light and dark palettes, the contrast audit and the export are shown
+   * either way.
+   */
   includeColorModeToggle?: boolean
   /** Expose custom CSS editor */
   includeCustomCSS?: boolean
@@ -102,9 +116,15 @@ export interface ThemeManagementPluginOptions {
     initCollapsed?: boolean
     description?: string | Record<string, string>
   }>
-  /** Reserved for future use, keeps API parity */
+  /**
+   * @deprecated Has never done anything; it will be removed in the next major.
+   * Brand identity (logo, favicon, name) belongs to the app's own settings.
+   */
   includeBrandIdentity?: boolean
-  /** Enable advanced controls such as animation level */
+  /**
+   * Developer-facing controls in the *Advanced* tab: the custom CSS editor (with
+   * `includeCustomCSS`). Editor options such as the animation level are always shown.
+   */
   enableAdvancedFeatures?: boolean
   /** Log helpful messages during config mutation */
   enableLogging?: boolean
