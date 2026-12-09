@@ -55,3 +55,6 @@ node-compile-cache/
 **/node-compile-cache/
 
 # packages/dev/*
+# Playwright run artefacts
+test-results/
+playwright-report/

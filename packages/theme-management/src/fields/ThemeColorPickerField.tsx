@@ -133,13 +133,20 @@ const ThemeColorPickerField: TextFieldClientComponent = ({ field, path }) => {
     }
   }, [isDragging])
 
+  // The form's current value, read without making it a dependency below: when a
+  // preset writes a new colour, `value` changes first and `localValue` follows
+  // a render later. Reacting to `value` there would write the *old* local value
+  // back and undo the preset.
+  const valueRef = useRef(value)
+  valueRef.current = value
+
   // Only update parent setValue when drag completes — and only for a real
   // change: echoing the loaded value back marked a just-opened form as modified.
   useEffect(() => {
-    if (!isDragging && localValue !== (value || '')) {
+    if (!isDragging && localValue !== (valueRef.current || '')) {
       setValue(localValue)
     }
-  }, [isDragging, localValue, setValue, value])
+  }, [isDragging, localValue, setValue])
 
   const handleHexChange = useCallback((hex: string) => {
     setHexValue(hex)

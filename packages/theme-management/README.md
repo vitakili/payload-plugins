@@ -278,7 +278,6 @@ themeManagementPlugin({
     enabled: true,
     injectRoute: true,
     routePath: '/theme/revalidate',
-    secret: process.env.THEME_REVALIDATE_SECRET,
     tags: ['tenant:acme'],
     paths: ['/'],
   },
@@ -298,11 +297,21 @@ themeManagementPlugin({
     enabled: true,
     injectRoute: true,
     routePath: '/theme/revalidate',
-    secret: process.env.THEME_REVALIDATE_SECRET,
     tags: ['tenant:default'],
     paths: ['/'],
   },
 })
+```
+
+**Who may call it.** A signed-in user of the admin, or a caller that sends the
+secret in the `x-theme-revalidate-secret` header (or as `secret` in a JSON body).
+The secret is `cacheRevalidation.secret` when you set one, otherwise your app's
+own `PAYLOAD_SECRET` — no extra environment variable. `PAYLOAD_SECRET` is never
+accepted in the query string (it would end up in access logs); an explicit
+`cacheRevalidation.secret` may also be sent as `?secret=`.
+
+```bash
+curl -X POST https://example.com/api/theme/revalidate   -H "x-theme-revalidate-secret: $PAYLOAD_SECRET"
 ```
 
 ### Next.js server caching helper
@@ -368,16 +377,18 @@ const tenantThemeConfiguration = await fetchThemeConfiguration({
 | `standaloneCollectionLabel` | `string \| Record<string, string>` | translated label | Label of the standalone global |
 | `themePresets` | `ThemePreset[]` | built-in presets | Custom preset list |
 | `defaultTheme` | `string` | `'cool'` | Default preset name |
-| `includeColorModeToggle` | `boolean` | `true` | Colour mode section (light/dark tokens, audit, export) |
+| `includeColorModeToggle` | `boolean` | `true` | Visitor colour-mode settings (default mode, light/dark toggle). Palettes, audit and export are always shown |
 | `includeCustomCSS` | `boolean` | `true` | Enables the custom CSS field |
-| `enableAdvancedFeatures` | `boolean` | `true` | Advanced controls such as animation level |
+| `enableAdvancedFeatures` | `boolean` | `true` | Developer controls in the *Advanced* tab (custom CSS editor) |
 | `customThemeConfigurationFields` | `Field[]` | `undefined` | Extra fields appended inside the `themeConfiguration` group |
 | `customThemeConfigurationSections` | `Array<{ label; fields; initCollapsed?; description? }>` | `undefined` | Extra collapsible sections inside the group |
 | `enableLogging` | `boolean` | `false` | Logs plugin actions |
 | `livePreview` | `boolean \| ThemeManagementLivePreviewOptions` | `true` | Live preview URL behaviour |
 | `cacheRevalidation` | `boolean \| ThemeManagementCacheRevalidationOptions` | on in standalone mode | Cache invalidation endpoint, tags and paths |
 | `i18n` | `ThemeManagementI18nOptions` | `undefined` | Extend or override admin translations |
-| `includeBrandIdentity` | `boolean` | `false` | Reserved for future use |
+| `tenantField` | `string` | `livePreview.tenantField` (`'tenant'`) | Tenant field on the target collection, for the palette endpoint |
+| `access` | `GlobalConfig['access']` | public read, signed-in update | Access of the standalone global |
+| `includeBrandIdentity` | `boolean` | `false` | Deprecated, has no effect |
 
 ### `livePreview` options
 
@@ -401,7 +412,7 @@ const tenantThemeConfiguration = await fetchThemeConfiguration({
 | `enabled` | `boolean` | `true` in standalone mode, otherwise `false` |
 | `injectRoute` | `boolean` | `true` |
 | `routePath` | `string` | `'/theme/revalidate'` |
-| `secret` | `string` | `undefined` |
+| `secret` | `string` | the app's `PAYLOAD_SECRET` |
 | `tags` | `string[]` | `[global_{slug}]` |
 | `paths` | `string[]` | `[]` |
 
@@ -428,6 +439,36 @@ themeManagementPlugin({
 })
 ```
 
+### Field labels in more languages
+
+Field labels, descriptions and select options are static `{ en, cs }` objects.
+Add languages (or reword English / Czech) with `i18n.fields`, keyed by the field
+path inside `themeConfiguration`; sub-tabs are `#tab:<name>` and collapsible
+sections `#section:<name>` (the English label in kebab case). Every key with its
+English text:
+
+```ts
+import { getThemeFieldTranslationTemplate } from '@kilivi/payloadcms-theme-management'
+console.log(JSON.stringify(getThemeFieldTranslationTemplate(), null, 2))
+```
+
+```ts
+themeManagementPlugin({
+  i18n: {
+    fields: {
+      de: {
+        '#tab:appearance-settings': { label: 'Darstellung' },
+        '#tab:colours': { label: 'Farben' },
+        'componentStyles.buttonVariant': {
+          label: 'Stil der Hauptschaltfläche',
+          options: { filled: 'Gefüllt', outlined: 'Umrandet' },
+        },
+      },
+    },
+  },
+})
+```
+
 Full guide: [docs/TRANSLATIONS.md](./docs/TRANSLATIONS.md)
 
 ## Appearance controls
@@ -441,6 +482,36 @@ Full guide: [docs/TRANSLATIONS.md](./docs/TRANSLATIONS.md)
 `heroBackground` (hero style, patterns, dividers) is part of the `ThemeHeroBackground` type and the CSS generator, but the tab has no admin fields for it. Add them through `customThemeConfigurationSections` if you need them.
 
 Full reference: [docs/APPEARANCE_CONTROLS.md](./docs/APPEARANCE_CONTROLS.md)
+
+### Markup hooks
+
+`ServerThemeInjector` puts each choice on `<html>` (`data-button-variant`,
+`data-card-style`, …) and emits CSS for elements that carry a hook. **An option
+does nothing on your site until your markup has its hook:**
+
+| Option | Hook on your element |
+| --- | --- |
+| Primary button style, Button size | `data-btn` on the primary button only (not ghost, outline or icon buttons) |
+| Card style, Card hover effect | `data-card` (or class `glass-card`) on content cards only — not on forms, maps, filters or banners, which would lift on hover |
+| Image style | `data-img` or class `themed-image` on content images (not logos or hero backgrounds) |
+| Link style | `data-link` or class `themed-link` on links inside text |
+| Navbar / Footer style | your `<header>` / `<footer>` elements |
+| Scroll reveal, Animation level | read `data-scroll-reveal="off"` and `data-animation-level` on `<html>` in your reveal code |
+
+```tsx
+// a shadcn-style Button
+const themed = (variant ?? 'default') === 'default' && size !== 'icon'
+return <Comp data-btn={themed ? '' : undefined} className={…} {...props} />
+```
+
+### Colour-token fields in other documents
+
+`@kilivi/payloadcms-theme-management/fields/ThemeTokenSelectField` lets a header,
+footer or newsletter pick a colour from the theme. With no configuration it asks
+the plugin's `GET /api/theme-management/palette?tenant=<id>` endpoint, which
+knows where the theme lives (target collection or standalone global), reads it
+with the editor's own access and returns the resolved light and dark palette.
+`admin.custom.fetchThemeConfigurationOptions` still overrides the source.
 
 ```tsx
 import { fetchThemeConfiguration } from '@kilivi/payloadcms-theme-management'

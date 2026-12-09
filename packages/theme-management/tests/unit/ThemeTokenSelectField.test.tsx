@@ -6,6 +6,7 @@ import ThemeTokenSelectField from '../../src/fields/ThemeTokenSelectField.js'
 const mockSetValue = jest.fn()
 
 jest.mock('@payloadcms/ui', () => ({
+  useConfig: jest.fn(() => ({ config: { routes: { api: '/api' } } })),
   useField: jest.fn(({ path }: { path: string }) => {
     // Return a themeConfiguration for path === 'themeConfiguration' when needed in tests
     if (path === 'themeConfiguration') return { value: null }
@@ -18,6 +19,10 @@ jest.mock('@payloadcms/ui', () => ({
 }))
 
 jest.mock('../../src/utils/fetchThemeConfiguration.js', () => ({
+  fetchThemePalette: jest.fn(async () => ({
+    theme: 'cool',
+    lightMode: { background: '#fafafa', primary: '#abcdef' },
+  })),
   fetchThemeConfiguration: jest.fn(async (opts: any) => {
     return {
       lightMode: {
@@ -323,5 +328,30 @@ describe('ThemeTokenSelectField', () => {
     const { fetchThemeConfiguration: fetch3 } = await import('../../src/utils/fetchThemeConfiguration.js')
     const calledWith3 = (fetch3 as jest.Mock).mock.calls[0][0]
     expect(calledWith3.tenantSlug === 'FormTenant').toBe(true)
+  })
+
+  it('asks the plugin for the palette when no source is configured', async () => {
+    const ui = require('@payloadcms/ui')
+    ui.useField.mockImplementation(({ path }: { path: string }) =>
+      path === 'themeConfiguration' ? { value: null } : { value: undefined, setValue: jest.fn() },
+    )
+    ui.useConfig.mockImplementation(() => ({ config: { routes: { api: '/api' } } }))
+    ui.useTranslation.mockImplementation(() => ({ t: (k: string) => k, i18n: { language: 'en' } }))
+    const mod = require('../../src/utils/fetchThemeConfiguration.js')
+    mod.fetchThemePalette = jest.fn(async () => ({
+      theme: 'cool',
+      lightMode: { background: '#fafafa', primary: '#abcdef' },
+    }))
+    mod.fetchThemeConfiguration = jest.fn()
+    const props = {
+      path: 'background.themeToken',
+      field: { name: 'themeToken', type: 'select' as const, options: [], admin: {} },
+    } as unknown as SelectFieldClientProps
+
+    render(<ThemeTokenSelectField {...props} />)
+
+    await waitFor(() => expect(mod.fetchThemePalette).toHaveBeenCalled())
+    expect(mod.fetchThemePalette.mock.calls[0][0].apiRoute).toBe('/api')
+    expect(mod.fetchThemeConfiguration).not.toHaveBeenCalled()
   })
 })

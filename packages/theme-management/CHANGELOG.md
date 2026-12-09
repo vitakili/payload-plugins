@@ -30,6 +30,27 @@
 - `includeColorModeToggle: false` hides only the visitor colour-mode settings; palettes, contrast audit and export stay. **Postgres:** with that option off, the palette columns now exist — create a migration.
 - New `access` option for the standalone global. `includeBrandIdentity` is deprecated (it never did anything).
 
+### 🎨 Colour tokens without configuration
+
+- **New `GET /api/theme-management/palette?tenant=<id>`.** The plugin knows where the theme lives (target collection or standalone global), reads it with the editor's own access (`overrideAccess: false`, signed-in users only) and returns the resolved light and dark palette.
+- **`ThemeTokenSelectField` uses it by default.** A header, footer or newsletter colour field no longer has to be pointed at the right collection; without that, it used to fall back to six generic swatches. `admin.custom.fetchThemeConfigurationOptions` still overrides the source. New `tenantField` option (default `livePreview.tenantField`).
+
+### 🌍 Field labels in any language
+
+- **`i18n.fields`** adds languages to field labels, descriptions and select options (or rewords English / Czech), keyed by field path (`'componentStyles.buttonVariant'`, `'#tab:colours'`). Labels stay static objects, so stored data and the client config keep their shape. `getThemeFieldTranslationTemplate()` lists every key with its English text.
+
+### 📖 Developer experience
+
+- README: **Markup hooks** — which element needs `data-btn`, `data-card`, `themed-image`, `themed-link` for each option to work on the site; the revalidation endpoint's auth; the palette endpoint.
+- Removed dead code that shipped in `dist` but nothing imported: the old `globals/ThemeSettings` font picker (with its own unregistered `/api/google-fonts` route) and its docs.
+
+### 🐛 More fixes
+
+- **Choosing a theme preset crashed the appearance tab** ("Maximum update depth exceeded") and put the old colours back. A colour picker reacted to the form value changing and wrote its own, older value over the preset's; a unit test now covers a preset write.
+- The revalidation endpoint answers 401 (not 500) to a call without a JSON body, reads the body secret also when the request carries real `Headers`, and never accepts `PAYLOAD_SECRET` from the query string.
+- The standalone global's admin group is translated (`{ en: 'Settings', cs: 'Nastavení' }`). If your app files other globals under a plain `'Settings'` group, a Czech admin now shows them in two groups — give yours the same object.
+- **Vignette image style** was invisible on `<img>` (an inset shadow paints under the image); it is now a radial mask, in the admin preview too.
+
 ## [2.4.0] - 2026-11-02
 
 Published to npm as 2.3.0 (2026-10-25), 2.3.1 (2026-10-27) and 2.4.0 (2026-11-02).

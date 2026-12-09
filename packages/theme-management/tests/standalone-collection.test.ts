@@ -48,7 +48,7 @@ describe('Theme Management Plugin - Standalone Global', () => {
 
     expect(appearanceGlobal).toBeDefined()
     expect(appearanceGlobal?.slug).toBe('appearance-settings')
-    expect(appearanceGlobal?.admin?.group).toBe('Settings')
+    expect(appearanceGlobal?.admin?.group).toEqual({ en: 'Settings', cs: 'Nastavení' })
     expect(typeof appearanceGlobal?.admin?.livePreview?.url).toBe('function')
   })
 

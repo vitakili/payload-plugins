@@ -429,8 +429,11 @@ export default function AppearancePreviewField() {
         return { ...base, filter: 'grayscale(1)' }
       case 'duotone':
         return { ...base, filter: 'grayscale(1) contrast(1.05)', mixBlendMode: 'luminosity' }
-      case 'vignette':
-        return { ...base, boxShadow: 'inset 0 0 40px rgba(0,0,0,0.45)' }
+      case 'vignette': {
+        // Same mask as on the site (themeUtils), so the preview shows what the page does.
+        const mask = 'radial-gradient(ellipse at center, #000 55%, rgba(0,0,0,0.35) 100%)'
+        return { ...base, maskImage: mask, WebkitMaskImage: mask }
+      }
       case 'polaroid':
         return {
           ...base,

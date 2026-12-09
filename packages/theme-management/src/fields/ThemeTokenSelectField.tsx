@@ -1,6 +1,6 @@
 'use client'
 
-import { useField } from '@payloadcms/ui'
+import { useConfig, useField } from '@payloadcms/ui'
 import { Check, ChevronDown } from 'lucide-react'
 import type { SelectFieldClientProps } from 'payload'
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -9,7 +9,7 @@ import type { SiteThemeConfiguration } from '../payload-types.js'
 import { allThemePresets } from '../presets.js'
 import type { ThemePreset } from '../presets.js'
 import type { FetchThemeConfigurationOptions } from '../types.js'
-import { fetchThemeConfiguration } from '../utils/fetchThemeConfiguration.js'
+import { fetchThemeConfiguration, fetchThemePalette } from '../utils/fetchThemeConfiguration.js'
 import { inferTenant } from '../utils/inferTenant.js'
 import { resolveThemeConfiguration } from '../utils/resolveThemeConfiguration.js'
 
@@ -111,6 +111,8 @@ export default function ThemeTokenSelectField(props: SelectFieldClientProps) {
   // Prefer `tenant` field as it is populated correctly in most setups.
   const { value: formTenant } = useField<any>({ path: 'tenant' })
 
+  const apiRoute = useConfig()?.config?.routes?.api ?? '/api'
+
   const [options, setOptions] = useState<ThemeColorOption[]>(FALLBACK_TOKENS)
   const selectedValue = value || 'background'
   // Active Payload admin language (reactive via Payload's i18n context).
@@ -177,6 +179,20 @@ export default function ThemeTokenSelectField(props: SelectFieldClientProps) {
           } as unknown as FetchThemeConfigurationOptions)
         : undefined)
 
+    // No source configured: ask the plugin, which knows where the theme lives
+    // (target collection or standalone global) and resolves the preset colours.
+    // Apps used to have to point every field at the right collection by hand,
+    // and a field without that showed six generic swatches.
+    if (!rawFetchOpts) {
+      fetchThemePalette({ apiRoute, tenant: tenantFromForm, signal: controller.signal }).then(
+        (palette) => {
+          if (controller.signal.aborted) return
+          setOptions(buildOptionsFromConfiguration(palette, themePresets))
+        },
+      )
+      return () => controller.abort()
+    }
+
     // Always build a fetch options object so we can inject sensible defaults (tenantSlug, locale)
     // even when callers passed an empty object or no options at all.
     const fetchOpts: FetchThemeConfigurationOptions = {
@@ -231,7 +247,7 @@ export default function ThemeTokenSelectField(props: SelectFieldClientProps) {
     return () => {
       controller.abort()
     }
-  }, [themePresets, field.admin?.custom, formThemeConfiguration, formTenant, adminLang])
+  }, [themePresets, field.admin?.custom, formThemeConfiguration, formTenant, adminLang, apiRoute])
 
   const handleSelect = useCallback(
     (nextValue: string) => {

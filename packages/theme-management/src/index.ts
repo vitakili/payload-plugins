@@ -1,7 +1,9 @@
 import type { CollectionConfig, Config, Field, GlobalConfig, Plugin, TabsField } from 'payload'
 import { DEFAULT_LIVE_PREVIEW_BREAKPOINTS } from './constants/devicePreviews.js'
 import { themeFontEndpoints } from './endpoints/themeFonts.js'
+import { createThemePaletteEndpoint } from './endpoints/themePalette.js'
 import { createThemeConfigurationField } from './fields/themeConfigurationField.js'
+import { collectThemeTabTexts, translateThemeTab } from './fields/fieldTranslations.js'
 import type { ThemeTab } from './fields/themeConfigurationField.js'
 import { mergeThemeManagementI18n } from './i18n.js'
 import type { ThemePreset } from './presets.js'
@@ -434,36 +436,39 @@ const createPreviewAdminConfig = (
   }
 }
 
-const readSecretFromRequest = async (req: unknown): Promise<string | undefined> => {
+/**
+ * The secret a revalidation caller sent: the `x-theme-revalidate-secret` (or
+ * `x-revalidate-secret`) header, else `secret` in a JSON body, else — only when
+ * `allowQuery` — `?secret=`. The app's PAYLOAD_SECRET must never travel in a URL
+ * (access logs, proxies, referrers), so the query is reserved for an explicit
+ * `cacheRevalidation.secret`. A missing or non-JSON body is not an error.
+ */
+const readSecretFromRequest = async (
+  req: unknown,
+  { allowQuery }: { allowQuery: boolean },
+): Promise<string | undefined> => {
   const requestRecord = asRecord(req)
   const headersValue = requestRecord?.headers
 
-  if (headersValue && typeof Headers !== 'undefined' && headersValue instanceof Headers) {
-    return (
-      pickString(headersValue.get('x-theme-revalidate-secret')) ??
-      pickString(headersValue.get('x-revalidate-secret'))
-    )
-  }
-
-  const headerRecord = asRecord(headersValue)
   const fromHeaders =
-    pickString(headerRecord?.['x-theme-revalidate-secret']) ??
-    pickString(headerRecord?.['x-revalidate-secret'])
-  if (fromHeaders) {
-    return fromHeaders
-  }
+    headersValue && typeof Headers !== 'undefined' && headersValue instanceof Headers
+      ? (pickString(headersValue.get('x-theme-revalidate-secret')) ??
+        pickString(headersValue.get('x-revalidate-secret')))
+      : (pickString(asRecord(headersValue)?.['x-theme-revalidate-secret']) ??
+        pickString(asRecord(headersValue)?.['x-revalidate-secret']))
+  if (fromHeaders) return fromHeaders
 
   const requestWithJson = req as { json?: () => Promise<unknown> }
-  const body =
-    typeof requestWithJson?.json === 'function' ? await requestWithJson.json() : undefined
-  const bodyRecord = asRecord(body)
-  const fromBody = pickString(bodyRecord?.secret)
-  if (fromBody) {
-    return fromBody
+  if (typeof requestWithJson?.json === 'function') {
+    try {
+      const fromBody = pickString(asRecord(await requestWithJson.json())?.secret)
+      if (fromBody) return fromBody
+    } catch {
+      // No body, or not JSON.
+    }
   }
 
-  const queryRecord = asRecord(requestRecord?.query)
-  return pickString(queryRecord?.secret)
+  return allowQuery ? readQueryStringFromRequest(req, 'secret') : undefined
 }
 
 const executeThemeRevalidation = async (options: {
@@ -612,7 +617,9 @@ const createCacheRevalidationEndpoint = (options: {
       if (!signedIn) {
         const config = asRecord(payload?.config)
         const expected = cacheRevalidation.secret ?? pickString(config?.secret)
-        const providedSecret = await readSecretFromRequest(req)
+        const providedSecret = await readSecretFromRequest(req, {
+          allowQuery: Boolean(cacheRevalidation.secret),
+        })
         if (!secretsMatch(providedSecret, expected)) {
           return jsonResponse({ error: 'Unauthorized' }, 401)
         }
@@ -690,6 +697,7 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
       cacheRevalidation,
       i18n,
       access: standaloneAccess,
+      tenantField,
     } = options
 
     const normalizedLivePreview = normalizeLivePreviewOptions(livePreview)
@@ -723,10 +731,19 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
           cacheRevalidation: normalizedCacheRevalidation,
           enableLogging,
         }),
+        createThemePaletteEndpoint(
+          useStandaloneCollection
+            ? { kind: 'global', slug: standaloneCollectionSlug }
+            : {
+                kind: 'collection',
+                slug: targetCollection,
+                tenantField: tenantField ?? normalizedLivePreview.tenantField,
+              },
+        ),
         ...themeFontEndpoints,
       ].reduce(mergeEndpoint, ensureEndpointsArray(current))
 
-    const themeTab = createThemeConfigurationField({
+    const baseThemeTab = createThemeConfigurationField({
       themePresets,
       defaultTheme,
       includeColorModeToggle,
@@ -739,6 +756,7 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
       // actively enters livePreview mode (isLivePreviewing = true in context).
       useThemePreviewField: true,
     })
+    const themeTab = translateThemeTab(baseThemeTab, i18n?.fields)
 
     // If using standalone collection, create a new global
     if (useStandaloneCollection) {
@@ -802,7 +820,7 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
         slug: standaloneCollectionSlug,
         label: standaloneCollectionLabel,
         admin: {
-          group: 'Settings',
+          group: { en: 'Settings', cs: 'Nastavení' },
           ...createPreviewAdminConfig(normalizedLivePreview, enableLogging),
         },
         // Public read (the site renders it); any signed-in user may edit unless
@@ -912,6 +930,30 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
 
 export { fetchThemeConfiguration } from './utils/fetchThemeConfiguration.js'
 
+/**
+ * Every translatable key of the plugin's fields with its English text: copy it,
+ * translate the values and pass it as `i18n.fields.<lang>`.
+ *
+ * @example
+ * console.log(JSON.stringify(getThemeFieldTranslationTemplate(), null, 2))
+ */
+export const getThemeFieldTranslationTemplate = (
+  options: Pick<
+    ThemeManagementPluginOptions,
+    'includeColorModeToggle' | 'includeCustomCSS' | 'enableAdvancedFeatures'
+  > = {},
+) =>
+  collectThemeTabTexts(
+    createThemeConfigurationField({
+      themePresets: allThemePresets,
+      defaultTheme: 'cool',
+      includeColorModeToggle: options.includeColorModeToggle ?? true,
+      includeCustomCSS: options.includeCustomCSS ?? true,
+      includeBrandIdentity: false,
+      enableAdvancedFeatures: options.enableAdvancedFeatures ?? true,
+    }),
+  )
+
 export const getThemePreset = (themeName: string): ThemePreset | null => {
   return allThemePresets.find((preset) => preset.name === themeName) || null
 }
@@ -923,6 +965,9 @@ export const getAvailableThemePresets = (): ThemePreset[] => {
 export { defaultThemePresets, allThemePresets } from './presets.js'
 export type { ThemePreset, ThemeTypographyPreset } from './presets.js'
 export type { ThemeTab } from './fields/themeConfigurationField.js'
+export type { ThemeFieldText, ThemeFieldTranslations } from './fields/fieldTranslations.js'
+export { fetchThemePalette, THEME_PALETTE_PATH } from './utils/fetchThemeConfiguration.js'
+export type { ThemePalette } from './utils/fetchThemeConfiguration.js'
 export {
   extendedThemePresets,
   allExtendedThemePresets,

@@ -179,6 +179,47 @@ describe('endpoints', () => {
     expect(byUser.status).not.toBe(401)
   })
 
+  it('answers 401, not 500, to an anonymous call without a JSON body', async () => {
+    const [endpoint] = endpointsOf({ cacheRevalidation: { enabled: true } }).filter(
+      (e) => e.path === '/theme/revalidate',
+    )
+    const req = revalidateReq({
+      json: async () => {
+        throw new SyntaxError('Unexpected end of JSON input')
+      },
+    })
+    expect(((await call(endpoint, req)) as Response).status).toBe(401)
+  })
+
+  it('never takes PAYLOAD_SECRET from the query string, but reads it from the body', async () => {
+    jest.doMock('next/cache', () => ({ revalidateTag: jest.fn(), revalidatePath: jest.fn() }), {
+      virtual: true,
+    })
+    const [endpoint] = endpointsOf({ cacheRevalidation: { enabled: true } }).filter(
+      (e) => e.path === '/theme/revalidate',
+    )
+    const inQuery = (await call(
+      endpoint,
+      revalidateReq({ query: { secret: 'payload-secret-from-env' } }),
+    )) as Response
+    expect(inQuery.status).toBe(401)
+
+    const inBody = (await call(
+      endpoint,
+      revalidateReq({ json: async () => ({ secret: 'payload-secret-from-env' }) }),
+    )) as Response
+    expect(inBody.status).not.toBe(401)
+
+    const [explicit] = endpointsOf({
+      cacheRevalidation: { enabled: true, secret: 'own-secret' },
+    }).filter((e) => e.path === '/theme/revalidate')
+    const explicitInQuery = (await call(
+      explicit,
+      revalidateReq({ query: { secret: 'own-secret' } }),
+    )) as Response
+    expect(explicitInQuery.status).not.toBe(401)
+  })
+
   it('never redirects the preview off-site', async () => {
     const [endpoint] = endpointsOf({ livePreview: { injectRoute: true } }).filter(
       (e) => e.path === '/theme/preview',

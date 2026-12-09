@@ -1,4 +1,5 @@
 import type { Config } from 'payload'
+import type { ThemeFieldTranslations } from './fields/fieldTranslations.js'
 import {
   THEME_MANAGEMENT_I18N_NAMESPACE,
   availableLanguages,
@@ -29,6 +30,15 @@ export interface ThemeManagementI18nOptions {
    * }
    */
   translations?: ThemeManagementI18nTranslations
+  /**
+   * Field labels, descriptions and select options in more languages (or new
+   * wording for English / Czech), keyed by field path. Run
+   * `getThemeFieldTranslationTemplate()` for every key with its English text.
+   *
+   * @example
+   * i18n: { fields: { de: { 'componentStyles.buttonVariant': { label: 'Stil der Hauptschaltfläche' } } } }
+   */
+  fields?: ThemeFieldTranslations
   /**
    * Pass-through to `config.i18n.supportedLanguages`. Provide language objects from
    * `@payloadcms/translations/languages/*` when you want the Payload admin to offer a

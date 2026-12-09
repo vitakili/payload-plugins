@@ -761,7 +761,11 @@ function applyEffectElementRules(rules: string[], config: ThemeConfiguration): v
     } else if (style === 'duotone') {
       rules.push(`${sel} { filter: grayscale(1) contrast(1.05); mix-blend-mode: luminosity; }`)
     } else if (style === 'vignette') {
-      rules.push(`${sel} { box-shadow: inset 0 0 60px rgba(0,0,0,0.45); }`)
+      // An inset shadow is painted under an <img>'s content, so it never showed.
+      // A radial mask darkens nothing but fades the edges into the page instead.
+      rules.push(
+        `${sel} { -webkit-mask-image: radial-gradient(ellipse at center, #000 55%, rgba(0,0,0,0.35) 100%); mask-image: radial-gradient(ellipse at center, #000 55%, rgba(0,0,0,0.35) 100%); }`,
+      )
     } else if (style === 'polaroid') {
       rules.push(
         `${sel} { background: #fff; padding: 10px 10px 36px; box-shadow: 0 6px 16px rgba(0,0,0,0.18); border-radius: 2px; }`,

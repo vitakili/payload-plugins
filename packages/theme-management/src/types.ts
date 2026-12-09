@@ -95,6 +95,12 @@ export interface ThemeManagementPluginOptions {
   access?: GlobalConfig['access']
   /** Label for the standalone collection (default: 'Appearance Settings') */
   standaloneCollectionLabel?: string | Record<string, string>
+  /**
+   * Field on the target collection that names the tenant (multi-tenant apps).
+   * Used by the palette endpoint that colour-token fields read. Default:
+   * `livePreview.tenantField`, i.e. `'tenant'`.
+   */
+  tenantField?: string
   /** Theme presets available to editors */
   themePresets?: ThemePreset[]
   /** Default preset name when no value is stored */

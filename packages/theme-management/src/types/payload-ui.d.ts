@@ -14,6 +14,7 @@ declare module '@payloadcms/ui' {
     errorMessage?: string
   }
   export function useForm(): any
+  export function useConfig(): { config: { routes?: { api?: string } } & Record<string, any> }
   export function useFormFields<T = any>(selector?: (args: any) => T): T
   export function useTranslation(): {
     t: (key: string, options?: Record<string, unknown>) => string

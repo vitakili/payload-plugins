@@ -27,7 +27,11 @@ const getJson = (url: string, signal?: AbortSignal): Promise<unknown> => {
         throw new Error(`Failed to fetch theme configuration (status ${response.status})`)
       return response.json() as Promise<unknown>
     })
-    promise.catch(() => shared.delete(url))
+    // Forget a failure so the next field retries — but only our own entry: a
+    // newer request for the same URL may have replaced it in the meantime.
+    promise.catch(() => {
+      if (shared.get(url)?.promise === promise) shared.delete(url)
+    })
     entry = { at: now, promise }
     shared.set(url, entry)
   }
@@ -113,6 +117,41 @@ export const fetchThemeConfiguration = async (
     // A field that unmounted (or re-ran with new inputs) aborted its wait: not a failure.
     if ((error as { name?: string } | null)?.name !== 'AbortError') {
       console.warn('Failed to fetch theme configuration:', error)
+    }
+    return null
+  }
+}
+
+/** Path (under Payload's API route) of the plugin's palette endpoint. */
+export const THEME_PALETTE_PATH = '/theme-management/palette'
+
+export interface ThemePalette {
+  theme?: string
+  lightMode?: Record<string, string | null | undefined>
+  darkMode?: Record<string, string | null | undefined>
+}
+
+/**
+ * The resolved palette of the site (or tenant) being edited, from the plugin's
+ * own endpoint. The plugin knows where the theme lives — the target collection
+ * or the standalone global — so colour-token fields need no configuration.
+ * `null` when the endpoint is unavailable or returns nothing.
+ */
+export const fetchThemePalette = async (options: {
+  apiRoute?: string
+  tenant?: string
+  signal?: AbortSignal
+}): Promise<ThemePalette | null> => {
+  const params = new URLSearchParams()
+  if (options.tenant) params.set('tenant', options.tenant)
+  const query = params.toString()
+  const url = `${options.apiRoute ?? '/api'}${THEME_PALETTE_PATH}${query ? `?${query}` : ''}`
+  try {
+    const data = (await getJson(url, options.signal)) as ThemePalette | null
+    return data && (data.lightMode || data.darkMode) ? data : null
+  } catch (error) {
+    if ((error as { name?: string } | null)?.name !== 'AbortError') {
+      console.warn('Failed to fetch theme palette:', error)
     }
     return null
   }
