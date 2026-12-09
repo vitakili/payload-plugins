@@ -21,7 +21,9 @@ on:
           - major
 
 permissions:
-  contents: read
+  # write: after publishing, the job commits and pushes the version bump.
+  # With read only that push was rejected (403) and main kept the old version.
+  contents: write
   id-token: write
 
 jobs:
