@@ -254,5 +254,14 @@ describe('server helpers', () => {
     await resyncLocalizedSlugs(payload, { collection: 'pages', where: { id: { equals: page.id } } })
     expect((await read(page.id, 'cs')).localizedSlugs.cs).toEqual({ slug: 'kariera', fullPath: '/kariera' })
   })
+
+  it('resyncs every document, not only the first batch', async () => {
+    for (const n of [1, 2, 3, 4, 5]) await create({ title: `Dávka ${n}`, _status: 'published' })
+    const total = await payload.count({ collection: 'pages' })
+    expect(total.totalDocs).toBeGreaterThan(4)
+
+    const result = await resyncLocalizedSlugs(payload, { collection: 'pages', dryRun: true, batchSize: 2 })
+    expect(result.checked).toBe(total.totalDocs)
+  })
 })
 }

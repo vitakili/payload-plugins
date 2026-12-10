@@ -127,6 +127,9 @@ export async function resyncLocalizedSlugs(
       limit,
       page,
       sort: 'id',
+      // Without it the Mongo adapter neither applies `page` nor counts, so
+      // `hasNextPage` is false and only the first batch was ever resynced.
+      pagination: true,
       req,
     })
     for (const doc of res.docs as { id: number | string }[]) {
@@ -148,7 +151,7 @@ export async function resyncLocalizedSlugs(
         result.changed.push({ id: doc.id, before: r.previous, after: r.localizedSlugs })
       }
     }
-    if (!res.hasNextPage) break
+    if (!res.hasNextPage || res.docs.length < limit) break
   }
 
   return result
