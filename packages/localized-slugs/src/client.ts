@@ -1,9 +1,9 @@
 'use client'
 
 import { useEffect } from 'react'
-import { useSlugContext } from './providers'
-import type { LocalizedSlugData, PageData } from './utils/slugUtils'
-import { generateLocalizedSlugs } from './utils/slugUtils'
+import { useSlugContext } from './providers/index.js'
+import type { LocalizedSlugData, PageData } from './utils/slugUtils.js'
+import { generateLocalizedSlugs } from './utils/slugUtils.js'
 
 export interface ClientSlugHandlerProps {
   /** Either pass a pre-computed map of locale -> path, or the full page data */
@@ -55,7 +55,7 @@ export const ClientSlugHandler = ({
 }
 
 // Re-export helpers for client usage
-export { generateLocalizedSlugs } from './utils/slugUtils'
+export { generateLocalizedSlugs } from './utils/slugUtils.js'
 
 // Note: Providers are exported separately via "./providers" in package.json
 // Import them directly: import { SlugProvider, useSlugContext } from '@kilivi/payloadcms-localized-slugs/providers'

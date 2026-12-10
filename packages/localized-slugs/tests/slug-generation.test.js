@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { generateSlugFromTitle, isValidSlug } from '../dist/utils/slugUtils.js'
+import { generateSlugFromTitle, isValidSlug } from '../dist/utils/index.js'
 
 describe('Slug Generation Core Logic', () => {
   describe('generateSlugFromTitle', () => {

@@ -4,6 +4,16 @@ export interface PluginTranslations {
   pluginName: string
   errors: {
     noLocalesProvided: string
+    /** `{value}` is the slug that could not be made unique. */
+    slugTaken?: string
+  }
+  fields?: {
+    slugLabel?: string
+    slugDescription?: string
+    slugFromTitleLabel?: string
+    slugFromTitleDescription?: string
+    fullPathLabel?: string
+    fullPathDescription?: string
   }
   ui?: {
     label?: string
@@ -17,6 +27,17 @@ const translations: Record<Language, PluginTranslations> = {
     errors: {
       noLocalesProvided:
         '🌐 Localized Slugs Plugin: No locales provided. Please specify at least one locale.',
+      slugTaken:
+        'The slug "{value}" is already used by another document here. Choose a different one.',
+    },
+    fields: {
+      slugLabel: 'Slug',
+      slugDescription: 'The last part of the address. Generated from the title unless you switch that off.',
+      slugFromTitleLabel: 'Generate from title',
+      slugFromTitleDescription:
+        'Untick to write the slug yourself. Each language has its own setting.',
+      fullPathLabel: 'Address',
+      fullPathDescription: 'The full path, including parent pages. Computed on save.',
     },
     ui: {
       label: 'Localized Slugs',
@@ -28,6 +49,15 @@ const translations: Record<Language, PluginTranslations> = {
     errors: {
       noLocalesProvided:
         '🌐 Localized Slugs Plugin: Nebyly zadány žádné lokality. Prosím, uveďte alespoň jednu lokalitu.',
+      slugTaken: 'Slug „{value}“ už tu používá jiný dokument. Zvolte jiný.',
+    },
+    fields: {
+      slugLabel: 'Slug',
+      slugDescription: 'Poslední část adresy. Generuje se z názvu, pokud to nevypnete.',
+      slugFromTitleLabel: 'Generovat z názvu',
+      slugFromTitleDescription: 'Odškrtněte, chcete-li slug napsat sami. Každý jazyk má vlastní nastavení.',
+      fullPathLabel: 'Adresa',
+      fullPathDescription: 'Celá cesta včetně nadřazených stránek. Počítá se při uložení.',
     },
     ui: {
       label: 'Lokalizované Slugy',
@@ -71,6 +101,18 @@ export function registerTranslations(
       newTranslations[lang] as DeepPartial<PluginTranslations>,
     )
   }
+}
+
+/** `{ en: '…', cs: '…' }` for a Payload label, from every registered language. */
+export function localizedLabel(
+  pick: (t: PluginTranslations) => string | undefined,
+): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const lang of Object.keys(translations)) {
+    const value = pick(getTranslations(lang))
+    if (value) out[lang] = value
+  }
+  return out
 }
 
 export function availableLanguages() {

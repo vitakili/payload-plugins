@@ -1,36 +1,4 @@
-/**
- * Generates a URL-friendly slug from a title with automatic diacritics removal
- */
-export function generateSlugFromTitle(
-  title: string,
-  customDiacriticsMap: Record<string, string> = {},
-): string {
-  // Normalize the string to decompose diacritics (NFD form)
-  const normalizedTitle = title.normalize('NFD')
-
-  // Remove diacritics using regex and apply custom mappings if provided
-  const diacriticsRemoved = normalizedTitle.replace(/[\u0300-\u036f]/g, '')
-
-  // Apply custom mappings (if any)
-  const mappedTitle = diacriticsRemoved
-    .split('')
-    .map((char) => customDiacriticsMap[char] || char)
-    .join('')
-
-  // Generate the slug
-  return mappedTitle
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, '') // Remove special characters except word chars, spaces, and hyphens
-    .replace(/\s+/g, '-') // Replace spaces with hyphens
-    .replace(/-+/g, '-') // Replace multiple hyphens with a single hyphen
-    .replace(/^-|-$/g, '') // Remove leading/trailing hyphens
-}
-/**
- * Validates if a string is a valid slug format
- */
-export function isValidSlug(slug: string): boolean {
-  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
-}
+import { generateSlugFromTitle } from './slugify.js'
 
 // Types and helpers for localized slug data (frontend-friendly)
 export interface LocalizedSlugData {
@@ -58,8 +26,8 @@ export function generateLocalizedSlugs(
   pageData: PageData,
   fallbackPath?: string,
   /**
-   * Optional list of locales to ensure in the returned map when no localizedSlugs exist.
-   * If omitted and pageData.localizedSlugs is empty, defaults to ['en', 'cs'] for backwards compatibility.
+   * Locales to fill with the page-level path when the page has no localizedSlugs.
+   * Without it such a page yields an empty map (2.0 no longer assumes `en` and `cs`).
    */
   locales?: string[],
 ): Record<string, string> {
@@ -109,7 +77,7 @@ export function generateLocalizedSlugs(
   }
 
   // No localized slugs present: return fallback for all requested locales (or default locales)
-  const requestedLocales = locales && locales.length > 0 ? locales : ['en', 'cs']
+  const requestedLocales = locales ?? []
   const fallbackPathNormalized = normalizeSlugPath(pageData.fullPath ?? pageData.slug ?? fallback)
 
   const result: Record<string, string> = {}
@@ -128,6 +96,10 @@ export function getLocalizedSlug(pageData: PageData, locale: string, locales?: s
 }
 
 /**
+ * @deprecated The plugin's own slug field (added automatically, or via
+ * `createSlugFields`) keeps slugs unique per locale, parent and tenant. This
+ * hook checks the slug alone and is kept for collections that define their own.
+ *
  * Field hook that ensures slugs are unique within a collection
  * Supports both single-tenant and multi-tenant applications
  *
