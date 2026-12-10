@@ -10,6 +10,11 @@
   the site took the theme's curve. They are now `--motion-ease-out`,
   `--motion-ease-in-out` and `--motion-duration-fast/base/slow`. A test fails if
   a design token takes a name from Tailwind's default theme again.
+- **The contrast check no longer stops seeders.** 2.6.0 refused any write that
+  made a text pair drop below AA, including writes without a user — a demo seed
+  whose palette had a weak pair failed, and with it the whole tenant's
+  provisioning. The check now applies to saves by a signed-in user only (the
+  admin); pass `context: { skipContrastCheck: true }` to skip it for one write.
 
 ## [2.6.0] - 2026-12-10
 

@@ -161,7 +161,7 @@ describe('saving: contrast safety net', () => {
       value,
       originalDoc: { themeConfiguration: previous },
       path: ['themeConfiguration'],
-      req: { i18n: { language: 'cs' } },
+      req: { i18n: { language: 'cs' }, user: { id: 'editor' } },
     } as never)
 
   it('stops a save that makes text unreadable', async () => {
@@ -179,6 +179,17 @@ describe('saving: contrast safety net', () => {
         },
         good,
       ),
+    ).resolves.toBeDefined()
+  })
+
+  it('never stops a write without a user (seeders, provisioning, jobs)', async () => {
+    await expect(
+      checkNewContrastFailures({
+        value: { lightMode: { ...good.lightMode, mutedForeground: '#dddddd' } },
+        originalDoc: { themeConfiguration: good },
+        path: ['themeConfiguration'],
+        req: { i18n: { language: 'en' } },
+      } as never),
     ).resolves.toBeDefined()
   })
 

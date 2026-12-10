@@ -939,6 +939,8 @@ export { fetchThemeConfiguration } from './utils/fetchThemeConfiguration.js'
  * @example
  * console.log(JSON.stringify(getThemeFieldTranslationTemplate(), null, 2))
  */
+export { CONTRAST_ACK_FIELD, SKIP_CONTRAST_CHECK } from './fields/contrastGuard.js'
+
 export const getThemeFieldTranslationTemplate = (
   options: Pick<
     ThemeManagementPluginOptions,

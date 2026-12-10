@@ -2,6 +2,8 @@ import type { FieldHook } from 'payload'
 import { findContrastFailures, type ContrastFailure } from '../utils/colorTokens.js'
 
 export const CONTRAST_ACK_FIELD = 'acceptLowContrast'
+/** `context` flag that skips the check for one write, e.g. an import run as a user. */
+export const SKIP_CONTRAST_CHECK = 'skipContrastCheck'
 
 const PAIR_NAMES: Record<string, { en: string; cs: string }> = {
   foreground: { en: 'body text', cs: 'běžný text' },
@@ -29,9 +31,14 @@ type Theme = {
  * The audit above the checkbox already shows and fixes failures live; this is
  * the safety net for a save made without looking at it.
  */
-export const checkNewContrastFailures: FieldHook = async ({ value, originalDoc, path, req }) => {
+export const checkNewContrastFailures: FieldHook = async ({ value, originalDoc, path, req, context }) => {
   const next = (value ?? {}) as Theme
   if (next[CONTRAST_ACK_FIELD] === true) return value
+  // A safety net for people editing in the admin. Seeders, provisioning, jobs
+  // and migrations write through the Local API without a user and are not
+  // stopped: 2.6.0 refused a demo seed whose palette had a weak pair, and the
+  // whole tenant failed to provision.
+  if (!req?.user || context?.[SKIP_CONTRAST_CHECK]) return value
 
   const groupPath = Array.isArray(path) ? path : String(path ?? 'themeConfiguration').split('.')
   const previous = groupPath.reduce<unknown>(
