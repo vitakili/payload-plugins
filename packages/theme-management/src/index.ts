@@ -691,6 +691,7 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
       customThemeConfigurationFields,
       customThemeConfigurationSections,
       includeBrandIdentity = false,
+      fontUploads,
       enableAdvancedFeatures = true,
       enableLogging = false,
       livePreview = true,
@@ -752,6 +753,7 @@ export const themeManagementPlugin = (options: ThemeManagementPluginOptions = {}
       customThemeConfigurationSections,
       includeBrandIdentity: includeBrandIdentity ?? false,
       enableAdvancedFeatures,
+      fontUploadCollection: fontUploads?.collection,
       // Always show the static ModePreview panel; it hides at runtime when the user
       // actively enters livePreview mode (isLivePreviewing = true in context).
       useThemePreviewField: true,

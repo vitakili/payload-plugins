@@ -21,6 +21,8 @@ import {
 } from '../constants/devicePreviews.js'
 import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
 import { resolveTypographyPreview } from '../components/typographyPreviewUtils.js'
+import { customFontFaceCSS, resolveCustomFonts } from '../utils/customFonts.js'
+import { TYPE_SCALE_RATIOS, type TypeScaleName } from '../utils/designScale.js'
 import { useNativeLivePreview } from '../hooks/useNativeLivePreview.js'
 import { useThemeFonts } from '../hooks/useThemeFonts.js'
 import { borderRadiusPresets } from '../providers/Theme/themeConfig.js'
@@ -285,6 +287,23 @@ export default function AppearancePreviewField() {
   const nativePreview = useNativeLivePreview()
 
   const activeDevice = getDevicePreview(device)
+
+  // Heading size follows the chosen type scale (desktop size of an h2).
+  const scaleName = formFields?.['themeConfiguration.typography.typeScale']?.value as string | undefined
+  const scaleRatio =
+    scaleName && scaleName !== 'preset' ? (TYPE_SCALE_RATIOS[scaleName as TypeScaleName] ?? null) : null
+  const previewHeadingSize = scaleRatio ? `${Math.round(16 * scaleRatio ** 3)}px` : '24px'
+  const textWrapOn = formFields?.['themeConfiguration.typography.textWrap']?.value === true
+
+  // Uploaded fonts (saved rows carry their URL), so a custom stack renders here too.
+  const customFontsCSS = useMemo(() => {
+    const rows: Record<string, Record<string, unknown>> = {}
+    for (const [key, field] of Object.entries(formFields ?? {})) {
+      const m = key.match(/^themeConfiguration\.typography\.customFonts\.(\d+)\.(family|url|weight|style)$/)
+      if (m) (rows[m[1]] ??= {})[m[2]] = (field as { value?: unknown })?.value
+    }
+    return customFontFaceCSS(resolveCustomFonts(Object.values(rows)))
+  }, [formFields])
 
   // Fonts follow the Typography section (or the theme preset when set to "Use theme preset"),
   // so this single preview shows colours, type and component styles together.
@@ -659,6 +678,7 @@ export default function AppearancePreviewField() {
         }}
       >
         <VisionFilters idBase={visionId} />
+        {customFontsCSS ? <style>{customFontsCSS}</style> : null}
         <nav style={nav}>
           <span style={{ fontWeight: 700, fontSize: '13px' }}>{site.siteTitle}</span>
           <span style={{ display: 'flex', gap: '14px', fontSize: '12px', opacity: 0.85 }}>
@@ -670,7 +690,15 @@ export default function AppearancePreviewField() {
 
         <div style={{ padding: px(20, choices), display: 'grid', gap: px(14, choices) }}>
           <div>
-            <div style={{ ...headingStyle, fontSize: '24px' }}>{t.heading}</div>
+            <div
+              style={{
+                ...headingStyle,
+                fontSize: previewHeadingSize,
+                textWrap: textWrapOn ? 'balance' : undefined,
+              }}
+            >
+              {t.heading}
+            </div>
             <p
               style={{
                 margin: `${px(6, choices)} 0 0`,

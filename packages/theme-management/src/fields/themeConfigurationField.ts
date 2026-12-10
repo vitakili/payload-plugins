@@ -13,6 +13,7 @@ import { getTranslations } from '../translations.js'
 import { validateCssValue } from '../utils/cssSafety.js'
 import { darkModeField, lightModeField } from './colorModeFields.js'
 import { CONTRAST_ACK_FIELD, checkNewContrastFailures } from './contrastGuard.js'
+import { createCustomFontsField } from './customFontsField.js'
 
 interface ThemeConfigurationFieldOptions {
   themePresets: ThemePreset[]
@@ -22,6 +23,8 @@ interface ThemeConfigurationFieldOptions {
   includeBrandIdentity: boolean
   enableAdvancedFeatures?: boolean
   useThemePreviewField?: boolean
+  /** Upload collection for editor-supplied font files; no field without it. */
+  fontUploadCollection?: string
   customThemeConfigurationFields?: Field[]
   customThemeConfigurationSections?: Array<{
     label: string | Record<string, string>
@@ -288,6 +291,85 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
             },
           ],
         },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'typeScale',
+              type: 'select',
+              label: { en: 'Heading sizes', cs: 'Velikosti nadpisů' },
+              defaultValue: 'preset',
+              options: [
+                { label: { en: 'From the theme', cs: 'Podle motivu' }, value: 'preset' },
+                { label: { en: 'Gentle – headings close to the text', cs: 'Jemné – nadpisy blízko textu' }, value: 'gentle' },
+                { label: { en: 'Balanced', cs: 'Vyvážené' }, value: 'balanced' },
+                { label: { en: 'Classic', cs: 'Klasické' }, value: 'classic' },
+                { label: { en: 'Expressive', cs: 'Výrazné' }, value: 'expressive' },
+                { label: { en: 'Dramatic – large headlines', cs: 'Dramatické – velké titulky' }, value: 'dramatic' },
+              ],
+              admin: {
+                width: '50%',
+                description: {
+                  en: 'How much bigger each heading level is than the one below. Sizes shrink smoothly on phones.',
+                  cs: 'O kolik je každá úroveň nadpisu větší než ta pod ní. Na telefonu se velikosti plynule zmenší.',
+                },
+              },
+              dbName: 'type_scale',
+            },
+            {
+              name: 'measure',
+              type: 'select',
+              label: { en: 'Line length in articles', cs: 'Délka řádku v článcích' },
+              defaultValue: 'preset',
+              options: [
+                { label: { en: 'Leave to the site', cs: 'Nechat na webu' }, value: 'preset' },
+                { label: { en: 'Narrow (about 60 characters)', cs: 'Úzká (asi 60 znaků)' }, value: 'narrow' },
+                { label: { en: 'Comfortable (about 68)', cs: 'Pohodlná (asi 68)' }, value: 'comfortable' },
+                { label: { en: 'Wide (about 78)', cs: 'Široká (asi 78)' }, value: 'wide' },
+              ],
+              admin: {
+                width: '50%',
+                description: {
+                  en: 'Long lines tire the eye. Applies to article text, not to the layout.',
+                  cs: 'Dlouhé řádky unavují oči. Platí pro text článků, ne pro rozvržení.',
+                },
+              },
+              dbName: 'measure',
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'textWrap',
+              type: 'checkbox',
+              label: { en: 'Even line breaks', cs: 'Vyrovnané zalomení řádků' },
+              defaultValue: false,
+              admin: {
+                width: '50%',
+                description: {
+                  en: 'Headings break into lines of similar length; paragraphs avoid a lone word on the last line.',
+                  cs: 'Nadpisy se zalomí do podobně dlouhých řádků; odstavce nekončí osamoceným slovem.',
+                },
+              },
+            },
+            {
+              name: 'tabularNumbers',
+              type: 'checkbox',
+              label: { en: 'Aligned digits in prices and tables', cs: 'Zarovnané číslice v cenách a tabulkách' },
+              defaultValue: false,
+              admin: {
+                width: '50%',
+                description: {
+                  en: 'Every digit the same width, so prices and times line up in a column.',
+                  cs: 'Všechny číslice stejně široké, takže ceny a časy lícují ve sloupci.',
+                },
+              },
+            },
+          ],
+        },
+        ...(options.fontUploadCollection ? [createCustomFontsField(options.fontUploadCollection)] : []),
       ],
     },
   ]
@@ -343,6 +425,27 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         dbName: 'spacing',
       },
     ],
+  })
+  styleTab.push({
+    name: 'containerWidth',
+    type: 'select',
+    label: { en: 'Content width', cs: 'Šířka obsahu' },
+    defaultValue: 'preset',
+    options: [
+      { label: { en: 'Leave to the site', cs: 'Nechat na webu' }, value: 'preset' },
+      { label: { en: 'Narrow (960 px)', cs: 'Úzká (960 px)' }, value: 'narrow' },
+      { label: { en: 'Standard (1200 px)', cs: 'Standardní (1200 px)' }, value: 'standard' },
+      { label: { en: 'Wide (1440 px)', cs: 'Široká (1440 px)' }, value: 'wide' },
+      { label: { en: 'Full width', cs: 'Na celou šířku' }, value: 'full' },
+    ],
+    admin: {
+      width: '50%',
+      description: {
+        en: 'The widest a page section gets on a large screen. Published as --container-width for the site to use.',
+        cs: 'Kam nejdál se sekce stránky roztáhne na velké obrazovce. Web ji čte z --container-width.',
+      },
+    },
+    dbName: 'container_width',
   })
 
   // Visual Effects — glassmorphism, shadows, border style. Open by default: it
