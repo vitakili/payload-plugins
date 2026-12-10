@@ -15,7 +15,10 @@ const PAIR_NAMES: Record<string, { en: string; cs: string }> = {
 
 const key = (f: ContrastFailure) => `${f.mode}:${f.text}:${f.on}`
 
-type Theme = { lightMode?: Record<string, string | null | undefined>; darkMode?: Record<string, string | null | undefined> } & Record<string, unknown>
+type Theme = {
+  lightMode?: Record<string, string | null | undefined>
+  darkMode?: Record<string, string | null | undefined>
+} & Record<string, unknown>
 
 /**
  * Stops a save that makes text *harder to read than it was* — a pair that
@@ -32,7 +35,8 @@ export const checkNewContrastFailures: FieldHook = async ({ value, originalDoc, 
 
   const groupPath = Array.isArray(path) ? path : String(path ?? 'themeConfiguration').split('.')
   const previous = groupPath.reduce<unknown>(
-    (acc, segment) => (acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[segment] : undefined),
+    (acc, segment) =>
+      acc && typeof acc === 'object' ? (acc as Record<string, unknown>)[segment] : undefined,
     originalDoc,
   ) as Theme | undefined
 
@@ -47,7 +51,13 @@ export const checkNewContrastFailures: FieldHook = async ({ value, originalDoc, 
 
   const lang = req?.i18n?.language === 'cs' ? 'cs' : 'en'
   const modeName = (m: ContrastFailure['mode']) =>
-    lang === 'cs' ? (m === 'lightMode' ? 'světlý režim' : 'tmavý režim') : m === 'lightMode' ? 'light mode' : 'dark mode'
+    lang === 'cs'
+      ? m === 'lightMode'
+        ? 'světlý režim'
+        : 'tmavý režim'
+      : m === 'lightMode'
+        ? 'light mode'
+        : 'dark mode'
   const list = introduced
     .map((f) => `${PAIR_NAMES[f.text]?.[lang] ?? f.text} (${modeName(f.mode)}): ${f.ratio}:1`)
     .join(', ')

@@ -1,12 +1,5 @@
-jest.mock('payload', () => ({
-  ValidationError: class ValidationError extends Error {
-    constructor({ errors }: { errors: { message: string }[] }) {
-      super(errors.map((e) => e.message).join('; '))
-    }
-  },
-}))
-
 import { checkNewContrastFailures, CONTRAST_ACK_FIELD } from '../../src/fields/contrastGuard'
+import { tweakcnThemePresets } from '../../src/tweakcn-presets'
 import { deriveColorTokens, findContrastFailures } from '../../src/utils/colorTokens'
 import { generatePaletteFromColor } from '../../src/utils/generatePalette'
 import {
@@ -18,7 +11,14 @@ import {
 } from '../../src/utils/oklch'
 import { generateThemeColorsCss } from '../../src/utils/themeColors'
 import { convertTweakCNPreset } from '../../src/utils/tweakcnConverter'
-import { tweakcnThemePresets } from '../../src/tweakcn-presets'
+
+jest.mock('payload', () => ({
+  ValidationError: class ValidationError extends Error {
+    constructor({ errors }: { errors: { message: string }[] }) {
+      super(errors.map((e) => e.message).join('; '))
+    }
+  },
+}))
 
 const ratio = (a: string, b: string) => contrastRatio(parseColor(a)!, parseColor(b)!)
 
@@ -55,7 +55,16 @@ describe('oklch', () => {
 })
 
 describe('generatePaletteFromColor', () => {
-  const seeds = ['#ffcc00', '#0b1f4d', '#e11d48', '#22c55e', '#7c3aed', '#06b6d4', '#000000', '#ffffff']
+  const seeds = [
+    '#ffcc00',
+    '#0b1f4d',
+    '#e11d48',
+    '#22c55e',
+    '#7c3aed',
+    '#06b6d4',
+    '#000000',
+    '#ffffff',
+  ]
   const pairs: Array<[string, string]> = [
     ['foreground', 'background'],
     ['cardForeground', 'card'],
@@ -91,9 +100,15 @@ describe('generatePaletteFromColor', () => {
 
   it('tints the greys only as asked, and never for a grey brand', () => {
     const chroma = (hex: string) => parseColor(hex)!.c
-    expect(chroma(generatePaletteFromColor('#7c3aed', { neutralTint: 'none' }).lightMode.border)).toBeLessThan(0.002)
-    expect(chroma(generatePaletteFromColor('#7c3aed', { neutralTint: 'brand' }).lightMode.border)).toBeGreaterThan(0.01)
-    expect(chroma(generatePaletteFromColor('#000000', { neutralTint: 'brand' }).lightMode.background)).toBeLessThan(0.002)
+    expect(
+      chroma(generatePaletteFromColor('#7c3aed', { neutralTint: 'none' }).lightMode.border),
+    ).toBeLessThan(0.002)
+    expect(
+      chroma(generatePaletteFromColor('#7c3aed', { neutralTint: 'brand' }).lightMode.border),
+    ).toBeGreaterThan(0.01)
+    expect(
+      chroma(generatePaletteFromColor('#000000', { neutralTint: 'brand' }).lightMode.background),
+    ).toBeLessThan(0.002)
   })
 })
 
@@ -102,7 +117,17 @@ describe('derived colour tokens', () => {
 
   it('derives status, chart, sidebar, scales and shadow colour where empty', () => {
     const tokens = deriveColorTokens(light, false)
-    for (const name of ['--success', '--warning', '--info', '--chart-1', '--chart-5', '--sidebar', '--primary-500', '--neutral-950', '--shadow-color']) {
+    for (const name of [
+      '--success',
+      '--warning',
+      '--info',
+      '--chart-1',
+      '--chart-5',
+      '--sidebar',
+      '--primary-500',
+      '--neutral-950',
+      '--shadow-color',
+    ]) {
       expect(tokens[name]).toMatch(/^#[0-9a-f]{6}$/)
     }
     expect(ratio(tokens['--success-foreground'], tokens['--success'])).toBeGreaterThanOrEqual(4.5)
@@ -115,7 +140,10 @@ describe('derived colour tokens', () => {
   })
 
   it('emits a stored hex unchanged (1.x–2.5 rounded it through hsl())', () => {
-    const css = generateThemeColorsCss({ themeName: 'x', lightMode: { primary: '#FFCC00', background: '#ffffff' } })
+    const css = generateThemeColorsCss({
+      themeName: 'x',
+      lightMode: { primary: '#FFCC00', background: '#ffffff' },
+    })
     expect(css).toContain('--primary: #ffcc00;')
     expect(css).toContain('--primary-500:')
   })
@@ -144,12 +172,21 @@ describe('saving: contrast safety net', () => {
 
   it('lets it through when the editor confirms', async () => {
     await expect(
-      run({ lightMode: { ...good.lightMode, mutedForeground: '#dddddd' }, [CONTRAST_ACK_FIELD]: true }, good),
+      run(
+        {
+          lightMode: { ...good.lightMode, mutedForeground: '#dddddd' },
+          [CONTRAST_ACK_FIELD]: true,
+        },
+        good,
+      ),
     ).resolves.toBeDefined()
   })
 
   it('does not block a palette that already failed before this save', async () => {
-    const bad = { lightMode: { ...good.lightMode, mutedForeground: '#dddddd' }, darkMode: good.darkMode }
+    const bad = {
+      lightMode: { ...good.lightMode, mutedForeground: '#dddddd' },
+      darkMode: good.darkMode,
+    }
     expect(findContrastFailures(bad)).toHaveLength(1)
     await expect(run({ ...bad, customCSS: 'x' }, bad)).resolves.toBeDefined()
   })

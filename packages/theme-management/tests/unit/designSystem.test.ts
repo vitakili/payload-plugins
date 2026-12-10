@@ -38,7 +38,12 @@ describe('design tokens', () => {
   it('styles elements only for explicit choices', () => {
     expect(designBaseRules({})).toEqual([])
     expect(designBaseRules({ typeScale: 'preset', measure: 'preset' })).toEqual([])
-    const rules = designBaseRules({ typeScale: 'expressive', textWrap: true, tabularNumbers: true, measure: 'narrow' }).join('\n')
+    const rules = designBaseRules({
+      typeScale: 'expressive',
+      textWrap: true,
+      tabularNumbers: true,
+      measure: 'narrow',
+    }).join('\n')
     expect(rules).toContain(':where(h1) { font-size: var(--step-5)')
     expect(rules).toContain('text-wrap: pretty')
     expect(rules).toContain('tabular-nums')
@@ -85,6 +90,8 @@ describe('custom fonts', () => {
     const r = resolveThemeConfiguration({
       typography: { customFonts: [{ family: 'Brand', url: 'https://cdn.x/b.woff2' }] },
     })
-    expect(r.customFonts).toEqual([{ family: 'Brand', url: 'https://cdn.x/b.woff2', weight: '400', style: 'normal' }])
+    expect(r.customFonts).toEqual([
+      { family: 'Brand', url: 'https://cdn.x/b.woff2', weight: '400', style: 'normal' },
+    ])
   })
 })

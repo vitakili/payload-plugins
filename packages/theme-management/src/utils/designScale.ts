@@ -23,7 +23,12 @@ export type TypeScaleName = keyof typeof TYPE_SCALE_RATIOS
 export const MEASURES = { narrow: '60ch', comfortable: '68ch', wide: '78ch' } as const
 export type MeasureName = keyof typeof MEASURES
 
-export const CONTAINER_WIDTHS = { narrow: '960px', standard: '1200px', wide: '1440px', full: '100%' } as const
+export const CONTAINER_WIDTHS = {
+  narrow: '960px',
+  standard: '1200px',
+  wide: '1440px',
+  full: '100%',
+} as const
 export type ContainerWidthName = keyof typeof CONTAINER_WIDTHS
 
 export interface DesignSystemInput {
@@ -69,8 +74,10 @@ function fluidStep(step: number, basePx: number, ratio: number): string {
 }
 
 /** Bigger text wants tighter leading and tracking. */
-const leadingFor = (step: number) => (step <= 0 ? 1.6 : step === 1 ? 1.45 : step === 2 ? 1.3 : step <= 4 ? 1.15 : 1.05)
-const trackingFor = (step: number) => (step <= 0 ? '0em' : step <= 2 ? '-0.005em' : step <= 4 ? '-0.015em' : '-0.025em')
+const leadingFor = (step: number) =>
+  step <= 0 ? 1.6 : step === 1 ? 1.45 : step === 2 ? 1.3 : step <= 4 ? 1.15 : 1.05
+const trackingFor = (step: number) =>
+  step <= 0 ? '0em' : step <= 2 ? '-0.005em' : step <= 4 ? '-0.015em' : '-0.025em'
 
 const SPACE_MULTIPLIER: Record<string, number> = { compact: 0.85, medium: 1, spacious: 1.25 }
 const SPACE_STEPS: Record<string, number> = {
@@ -85,7 +92,13 @@ const SPACE_STEPS: Record<string, number> = {
   '3xl': 6,
 }
 
-const SHADOW_STRENGTH: Record<string, number> = { none: 0, subtle: 0.6, medium: 1, strong: 1.4, dramatic: 2 }
+const SHADOW_STRENGTH: Record<string, number> = {
+  none: 0,
+  subtle: 0.6,
+  medium: 1,
+  strong: 1.4,
+  dramatic: 2,
+}
 
 const MOTION: Record<string, { fast: number; base: number; slow: number }> = {
   none: { fast: 0, base: 0, slow: 0 },
@@ -98,7 +111,10 @@ const MOTION: Record<string, { fast: number; base: number; slow: number }> = {
 export function designTokens(input: DesignSystemInput = {}): Record<string, string> {
   const out: Record<string, string> = {}
   const base = input.baseFontPx && input.baseFontPx > 8 ? input.baseFontPx : 16
-  const ratio = TYPE_SCALE_RATIOS[(isChosen(input.typeScale) ? input.typeScale : 'balanced') as TypeScaleName] ?? 1.2
+  const ratio =
+    TYPE_SCALE_RATIOS[
+      (isChosen(input.typeScale) ? input.typeScale : 'balanced') as TypeScaleName
+    ] ?? 1.2
 
   // Type
   for (const step of TYPE_STEPS) {
@@ -108,13 +124,17 @@ export function designTokens(input: DesignSystemInput = {}): Record<string, stri
     out[`--tracking-${name}`] = trackingFor(step)
   }
   out['--type-scale-ratio'] = String(ratio)
-  out['--measure'] = MEASURES[(isChosen(input.measure) ? input.measure : 'comfortable') as MeasureName] ?? '68ch'
+  out['--measure'] =
+    MEASURES[(isChosen(input.measure) ? input.measure : 'comfortable') as MeasureName] ?? '68ch'
 
   // Space: a 4-px-based scale (1rem steps), stretched by the density choice.
   const multiplier = SPACE_MULTIPLIER[input.spacing ?? 'medium'] ?? 1
-  for (const [name, rem] of Object.entries(SPACE_STEPS)) out[`--space-${name}`] = `${round(rem * multiplier)}rem`
+  for (const [name, rem] of Object.entries(SPACE_STEPS))
+    out[`--space-${name}`] = `${round(rem * multiplier)}rem`
   out['--container-width'] =
-    CONTAINER_WIDTHS[(isChosen(input.containerWidth) ? input.containerWidth : 'standard') as ContainerWidthName] ?? '1200px'
+    CONTAINER_WIDTHS[
+      (isChosen(input.containerWidth) ? input.containerWidth : 'standard') as ContainerWidthName
+    ] ?? '1200px'
   out['--container-padding'] = `clamp(1rem, 4vw, ${round(3 * multiplier)}rem)`
   out['--section-space'] = `clamp(${round(3 * multiplier)}rem, 8vw, ${round(7 * multiplier)}rem)`
 
@@ -124,7 +144,8 @@ export function designTokens(input: DesignSystemInput = {}): Record<string, stri
   // Elevation: layered shadows in the page's own shadow colour
   // (`--shadow-color`, see colorTokens.ts), never flat black.
   const k = SHADOW_STRENGTH[input.shadowIntensity ?? 'medium'] ?? 1
-  const shade = (alpha: number) => `color-mix(in oklab, var(--shadow-color, #000) ${Math.min(100, Math.round(alpha * k * 100))}%, transparent)`
+  const shade = (alpha: number) =>
+    `color-mix(in oklab, var(--shadow-color, #000) ${Math.min(100, Math.round(alpha * k * 100))}%, transparent)`
   if (k === 0) {
     for (const n of ['1', '2', '3', '4']) out[`--elevation-${n}`] = 'none'
   } else {
@@ -171,7 +192,9 @@ export function designBaseRules(input: DesignSystemInput = {}): string[] {
   }
 
   if (isChosen(input.measure)) {
-    rules.push(`${scope} :where(article, .prose, [data-prose]) :where(p, li, blockquote) { max-inline-size: var(--measure); }`)
+    rules.push(
+      `${scope} :where(article, .prose, [data-prose]) :where(p, li, blockquote) { max-inline-size: var(--measure); }`,
+    )
   }
 
   if (input.textWrap === true) {
@@ -180,7 +203,9 @@ export function designBaseRules(input: DesignSystemInput = {}): string[] {
   }
 
   if (input.tabularNumbers === true) {
-    rules.push(`${scope} :where(table, time, data, [data-price], .price) { font-variant-numeric: tabular-nums; }`)
+    rules.push(
+      `${scope} :where(table, time, data, [data-price], .price) { font-variant-numeric: tabular-nums; }`,
+    )
   }
 
   return rules

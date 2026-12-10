@@ -1,4 +1,3 @@
-import { oklchToHex, parseColor } from './oklch.js'
 /**
  * Converts TweakCN theme presets to standard ThemePreset format
  */
@@ -6,6 +5,7 @@ import { oklchToHex, parseColor } from './oklch.js'
 import type { ExtendedThemePreset } from '../extended-presets.js'
 import type { ThemePreset } from '../presets.js'
 import { tweakcnThemePresets } from '../tweakcn-presets.js'
+import { oklchToHex, parseColor } from './oklch.js'
 
 /**
  * Converts OKLCH color to HSL for preview

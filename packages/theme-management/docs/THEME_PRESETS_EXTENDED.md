@@ -190,7 +190,7 @@ themeManagementPlugin({
 })
 ```
 
-Or let editors pick their preset via the **Theme Selection** field in the Payload admin UI — all presets appear automatically in the dropdown.
+Or let editors pick their preset via the **Theme** field in the Payload admin UI — all presets appear automatically in the dropdown.
 
 ---
 

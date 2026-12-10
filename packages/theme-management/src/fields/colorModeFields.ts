@@ -307,12 +307,17 @@ function createExtraColorFields(): Field[] {
   }))
 }
 
+// No default for the gradient stops: empty, the site's --gradient-brand runs
+// from the primary to the accent colour. The old defaults (violet → cyan) put
+// the same gradient on every new site, whatever its brand.
+const NO_DEFAULT: ReadonlySet<string> = new Set(['gradientFrom', 'gradientVia', 'gradientTo'])
+
 function createBaseColorFields(defaults: ColorPalette): Field[] {
   return colorFieldDefinitions.map(({ name, label, description }) => ({
     name,
     type: 'text',
     label,
-    defaultValue: defaults[name],
+    defaultValue: NO_DEFAULT.has(name) ? undefined : defaults[name],
     validate: validateCssValue,
     admin: {
       components: {

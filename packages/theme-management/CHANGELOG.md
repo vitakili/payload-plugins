@@ -2,6 +2,60 @@
 
 ## [Unreleased]
 
+### 🎨 Colour, built in OKLCH
+
+- **The palette generator keeps your brand colour exactly.** It rebuilt it at
+  HSL lightness 50 %, so `#ffcc00` came back as mustard and a navy as a bright
+  blue. It now works in OKLCH: the brand hex is the light primary byte for
+  byte, greys carry its hue (*Pure grey* / *Hint of the brand* / *Tinted*),
+  every text colour is moved in lightness only until it reaches 4.5:1, and dark
+  mode keeps the brand where it is readable.
+- **Stored hex is emitted unchanged.** It was converted to `hsl()` with whole
+  numbers, which moved an exact brand colour by a shade.
+- New optional colours: success, warning, information (+ text on them) and
+  five chart colours. Left empty they are derived, so existing themes get them
+  without a save. Sidebar tokens, 50–950 tonal scales and a tinted shadow
+  colour are always emitted.
+- tweakcn import keeps chart and status colours, and gamut-maps instead of
+  clipping channels (which shifted the hue of vivid colours).
+- The contrast check shows APCA (Lc) beside the WCAG ratio.
+- The live preview simulates colour-vision deficiencies.
+- **Saving a change that makes text unreadable asks first** (see README →
+  *Design tokens*). Old palettes that already fail do not block.
+- Gradient stops have no default any more: new sites get primary → accent
+  instead of the same violet → cyan whatever the brand.
+
+### 🔤 Type, space, elevation, motion
+
+- Heading sizes as a modular, fluid scale (`--step-*`), with leading and
+  tracking that tighten as text grows; line length for articles; balanced line
+  breaks; aligned digits for prices and tables.
+- **Your own fonts** (option `fontUploads: { collection }`): upload a licensed
+  face, then use its name in a custom font stack.
+- Spacing scale (`--space-*`), content width, elevation (`--elevation-*`, in
+  the page's shadow colour) and motion tokens.
+- Element rules only for explicit choices; untouched sites render as before.
+
+### ✍️ Plainer admin
+
+- Labels and descriptions say what a setting does on the site ("Top bar —
+  the bar with your logo and menu"), not what it is in CSS ("Navbar visual
+  style", "translate up", "viewport"). Sentence case throughout.
+- Strong looks (frosted glass, soft relief, clay, gradient buttons, 3D tilt)
+  say what they are for and that they date quickly; the link style explains
+  WCAG 1.4.1. No stored value changed.
+- Content width sits in one row with corner rounding and spacing.
+- Field descriptions and inactive sub-tabs on this screen are raised from
+  Payload's 2.8–2.9:1 grey to a step that passes AA (found with
+  `impeccable detect` against a running admin).
+
+### Database
+
+New optional columns: the extra colours, `typography.typeScale`, `measure`,
+`textWrap`, `tabularNumbers`, `containerWidth`; with `fontUploads` a
+`customFonts` table. Mongo needs nothing; on Postgres/SQLite create a
+migration.
+
 ## [2.5.0] - 2026-12-09
 
 ### 🔒 Security

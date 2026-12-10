@@ -548,3 +548,18 @@
 .tm-appearance .theme-preview-toggle {
   display: none;
 }
+
+/* Payload's default greys for field descriptions and inactive tabs measure
+   2.8–2.9:1 on white (impeccable detect, 2026-12). Inside this screen they are
+   raised to a step that passes AA in both admin themes. */
+.tm-appearance .field-description {
+  color: var(--theme-elevation-600);
+}
+.tm-appearance .tabs-field__tab-button:not(.tabs-field__tab-button--active) {
+  /* Payload dims inactive tabs with opacity: 0.5 on top of the text colour. */
+  opacity: 1;
+  color: var(--theme-elevation-600);
+}
+.tm-appearance .tabs-field__tab-button:not(.tabs-field__tab-button--active):hover {
+  color: var(--theme-elevation-800);
+}

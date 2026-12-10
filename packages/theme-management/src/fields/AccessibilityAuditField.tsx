@@ -177,7 +177,10 @@ export default function AccessibilityAuditField() {
                 </span>
                 {r.apca != null ? (
                   <span
-                    style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--theme-elevation-600)' }}
+                    style={{
+                      fontVariantNumeric: 'tabular-nums',
+                      color: 'var(--theme-elevation-600)',
+                    }}
                   >
                     Lc {Math.round(r.apca)}
                   </span>

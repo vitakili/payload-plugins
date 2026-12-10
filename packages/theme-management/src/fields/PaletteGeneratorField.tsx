@@ -1,15 +1,15 @@
 'use client'
 
 import { useForm } from '@payloadcms/ui'
-import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import { ImageUp, Sparkles, Wand2 } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { HexColorInput, HexColorPicker } from 'react-colorful'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   createBulkWriter,
   getAppearanceSession,
   useAppearanceSession,
 } from '../hooks/useAppearanceSession.js'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import { useThemeTranslations } from '../hooks/useThemeTranslations.js'
 import {
   extractDominantColors,
@@ -74,26 +74,29 @@ export default function PaletteGeneratorField() {
     writer.commit('palette', `${appearanceT.generatedPalette} ${seed}`)
   }, [seed, neutralTint, formFields, dispatchFields, setModified, appearanceT.generatedPalette])
 
-  const handleFile = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    setImageError(false)
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      const colors = extractDominantColors(img, 6)
-      setSwatches(colors)
-      if (colors[0]) chooseSeed(colors[0])
-      URL.revokeObjectURL(url)
-    }
-    img.onerror = () => {
-      setImageError(true)
-      URL.revokeObjectURL(url)
-    }
-    img.src = url
-    // Allow re-selecting the same file after an error.
-    event.target.value = ''
-  }, [chooseSeed])
+  const handleFile = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0]
+      if (!file) return
+      setImageError(false)
+      const url = URL.createObjectURL(file)
+      const img = new Image()
+      img.onload = () => {
+        const colors = extractDominantColors(img, 6)
+        setSwatches(colors)
+        if (colors[0]) chooseSeed(colors[0])
+        URL.revokeObjectURL(url)
+      }
+      img.onerror = () => {
+        setImageError(true)
+        URL.revokeObjectURL(url)
+      }
+      img.src = url
+      // Allow re-selecting the same file after an error.
+      event.target.value = ''
+    },
+    [chooseSeed],
+  )
 
   return (
     <div
@@ -149,7 +152,13 @@ export default function PaletteGeneratorField() {
                 border: '1px solid rgba(0,0,0,0.1)',
               }}
             />
-            <span style={{ fontFamily: 'monospace', fontSize: '12px', color: 'var(--theme-elevation-700)' }}>
+            <span
+              style={{
+                fontFamily: 'monospace',
+                fontSize: '12px',
+                color: 'var(--theme-elevation-700)',
+              }}
+            >
               {seed}
             </span>
           </button>
@@ -175,10 +184,17 @@ export default function PaletteGeneratorField() {
 
         {/* Neutral tint */}
         <div style={{ display: 'grid', gap: '6px' }}>
-          <span id={tintLabelId} style={{ fontSize: '12px', fontWeight: 600, color: 'var(--theme-elevation-700)' }}>
+          <span
+            id={tintLabelId}
+            style={{ fontSize: '12px', fontWeight: 600, color: 'var(--theme-elevation-700)' }}
+          >
             {t.neutralTint}
           </span>
-          <div role="radiogroup" aria-labelledby={tintLabelId} style={{ display: 'grid', gap: '4px' }}>
+          <div
+            role="radiogroup"
+            aria-labelledby={tintLabelId}
+            style={{ display: 'grid', gap: '4px' }}
+          >
             {(
               [
                 ['none', t.neutralNone],
@@ -188,7 +204,13 @@ export default function PaletteGeneratorField() {
             ).map(([value, label]) => (
               <label
                 key={value}
-                style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                }}
               >
                 <input
                   type="radio"
@@ -265,7 +287,10 @@ export default function PaletteGeneratorField() {
       </div>
 
       {imageError ? (
-        <div role="alert" style={{ marginTop: '12px', fontSize: '12px', color: 'var(--theme-error-600)' }}>
+        <div
+          role="alert"
+          style={{ marginTop: '12px', fontSize: '12px', color: 'var(--theme-error-600)' }}
+        >
           {t.imageError}
         </div>
       ) : null}
@@ -273,7 +298,9 @@ export default function PaletteGeneratorField() {
       {/* Extracted swatches */}
       {swatches.length > 0 ? (
         <div style={{ marginTop: '12px' }}>
-          <div style={{ fontSize: '12px', color: 'var(--theme-elevation-600)', marginBottom: '6px' }}>
+          <div
+            style={{ fontSize: '12px', color: 'var(--theme-elevation-600)', marginBottom: '6px' }}
+          >
             {t.pick}
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>

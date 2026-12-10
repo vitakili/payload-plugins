@@ -1,5 +1,5 @@
-import type { BorderRadiusPreset } from '../providers/Theme/types.js'
 import { getBorderRadiusConfig } from '../providers/Theme/themeConfig.js'
+import type { BorderRadiusPreset } from '../providers/Theme/types.js'
 import { resolveThemeConfiguration } from './resolveThemeConfiguration.js'
 
 /**
@@ -31,7 +31,11 @@ const COLOR_TOKENS: TokenColumn[] = [
   { key: 'accent', cssVar: '--accent', tw: 'accent' },
   { key: 'accentForeground', cssVar: '--accent-foreground', tw: 'accent-foreground' },
   { key: 'destructive', cssVar: '--destructive', tw: 'destructive' },
-  { key: 'destructiveForeground', cssVar: '--destructive-foreground', tw: 'destructive-foreground' },
+  {
+    key: 'destructiveForeground',
+    cssVar: '--destructive-foreground',
+    tw: 'destructive-foreground',
+  },
   { key: 'border', cssVar: '--border', tw: 'border' },
   { key: 'input', cssVar: '--input', tw: 'input' },
   { key: 'ring', cssVar: '--ring', tw: 'ring' },

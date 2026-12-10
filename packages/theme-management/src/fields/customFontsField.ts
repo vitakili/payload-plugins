@@ -2,7 +2,8 @@ import type { Field } from 'payload'
 import { isSafeFontFamily, isSafeFontWeight } from '../utils/customFonts.js'
 
 const idOf = (value: unknown): string | number | undefined => {
-  if (value && typeof value === 'object' && 'id' in value) return (value as { id: string | number }).id
+  if (value && typeof value === 'object' && 'id' in value)
+    return (value as { id: string | number }).id
   return typeof value === 'string' || typeof value === 'number' ? value : undefined
 }
 
@@ -24,7 +25,7 @@ export function createCustomFontsField(collection: string): Field {
       initCollapsed: true,
       description: {
         en: 'Upload a font you hold a web licence for (WOFF2 is best). Then pick "Custom" as the body or heading font and type its name first, e.g. \'Brand Sans\', sans-serif. It shows in the preview after saving.',
-        cs: 'Nahrajte písmo, ke kterému máte webovou licenci (nejlépe WOFF2). Pak u písma textu nebo nadpisů zvolte „Vlastní“ a napište jeho název na začátek, např. \'Brand Sans\', sans-serif. V náhledu se objeví po uložení.',
+        cs: "Nahrajte písmo, ke kterému máte webovou licenci (nejlépe WOFF2). Pak u písma textu nebo nadpisů zvolte „Vlastní“ a napište jeho název na začátek, např. 'Brand Sans', sans-serif. V náhledu se objeví po uložení.",
       },
     },
     fields: [
@@ -47,10 +48,16 @@ export function createCustomFontsField(collection: string): Field {
             label: { en: 'Weight', cs: 'Řez' },
             admin: {
               width: '30%',
-              description: { en: '400 regular, 700 bold; "300 800" for a variable font.', cs: '400 běžný, 700 tučný; „300 800“ pro variabilní písmo.' },
+              description: {
+                en: '400 regular, 700 bold; "300 800" for a variable font.',
+                cs: '400 běžný, 700 tučný; „300 800“ pro variabilní písmo.',
+              },
             },
             validate: (value: unknown) =>
-              value == null || value === '' || isSafeFontWeight(value) || 'e.g. 400, 700 or 300 800',
+              value == null ||
+              value === '' ||
+              isSafeFontWeight(value) ||
+              'e.g. 400, 700 or 300 800',
           },
           {
             name: 'style',

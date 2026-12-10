@@ -57,13 +57,20 @@ function chartColors(primary: Oklch | null, isDark: boolean): string[] {
   )
 }
 
-const kebab = (key: string) => key.replace(/([A-Z])/g, '-$1').replace(/(\d)/, '-$1').toLowerCase()
+const kebab = (key: string) =>
+  key
+    .replace(/([A-Z])/g, '-$1')
+    .replace(/(\d)/, '-$1')
+    .toLowerCase()
 
 /**
  * CSS custom properties derived from one colour mode. Stored values win; a
  * derived one is emitted only where the editor left the token empty.
  */
-export function deriveColorTokens(mode: Mode | null | undefined, isDark: boolean): Record<string, string> {
+export function deriveColorTokens(
+  mode: Mode | null | undefined,
+  isDark: boolean,
+): Record<string, string> {
   if (!mode) return {}
   const out: Record<string, string> = {}
   const get = (key: string) => {
@@ -98,15 +105,23 @@ export function deriveColorTokens(mode: Mode | null | undefined, isDark: boolean
 
   // Sidebar (shadcn's sidebar block reads these): a step off the page.
   if (background && foreground) {
-    const side = { ...background, l: isDark ? Math.min(1, background.l + 0.03) : Math.max(0, background.l - 0.02) }
+    const side = {
+      ...background,
+      l: isDark ? Math.min(1, background.l + 0.03) : Math.max(0, background.l - 0.02),
+    }
     out['--sidebar'] = oklchToHex(side)
     out['--sidebar-foreground'] = oklchToHex(foreground)
-    out['--sidebar-border'] = get('border') ?? oklchToHex({ ...side, l: isDark ? side.l + 0.08 : side.l - 0.08 })
+    out['--sidebar-border'] =
+      get('border') ?? oklchToHex({ ...side, l: isDark ? side.l + 0.08 : side.l - 0.08 })
     out['--sidebar-ring'] = get('ring') ?? get('primary') ?? oklchToHex(foreground)
     if (primary) {
       out['--sidebar-primary'] = get('primary') as string
       out['--sidebar-primary-foreground'] = get('primaryForeground') ?? readableOn(primary)
-      const accent = parseColor(get('accent')) ?? { ...primary, l: isDark ? 0.3 : 0.94, c: primary.c * 0.25 }
+      const accent = parseColor(get('accent')) ?? {
+        ...primary,
+        l: isDark ? 0.3 : 0.94,
+        c: primary.c * 0.25,
+      }
       out['--sidebar-accent'] = get('accent') ?? oklchToHex(accent)
       out['--sidebar-accent-foreground'] = get('accentForeground') ?? oklchToHex(foreground)
     }
@@ -128,7 +143,11 @@ export function deriveColorTokens(mode: Mode | null | undefined, isDark: boolean
   // Shadows are a darker tone of the page, never flat black: a black shadow on
   // a warm cream page reads as dirt.
   if (background) {
-    const shadow = { l: isDark ? 0.08 : 0.25, c: Math.min(0.04, background.c * 1.5 + 0.01), h: primary?.h ?? background.h }
+    const shadow = {
+      l: isDark ? 0.08 : 0.25,
+      c: Math.min(0.04, background.c * 1.5 + 0.01),
+      h: primary?.h ?? background.h,
+    }
     out['--shadow-color'] = oklchToHex(shadow)
   }
 

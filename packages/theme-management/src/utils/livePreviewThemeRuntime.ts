@@ -1,7 +1,7 @@
 import { buildThemeFontsHref, type ThemeFontLoading } from '../constants/themeFonts.js'
 import { getBorderRadiusConfig } from '../providers/Theme/themeConfig.js'
-import { resolveThemeConfiguration } from './resolveThemeConfiguration.js'
 import { customFontFaceCSS } from './customFonts.js'
+import { resolveThemeConfiguration } from './resolveThemeConfiguration.js'
 import { generateThemeColorsCss } from './themeColors.js'
 import { getThemeHtmlAttributes } from './themeHtmlAttributes.js'
 import { generateThemeCSS } from './themeUtils.js'

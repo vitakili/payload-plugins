@@ -42,7 +42,12 @@ export function resolveCustomFonts(raw: unknown): CustomFont[] {
   })
 }
 
-const FORMATS: Record<string, string> = { woff2: 'woff2', woff: 'woff', ttf: 'truetype', otf: 'opentype' }
+const FORMATS: Record<string, string> = {
+  woff2: 'woff2',
+  woff: 'woff',
+  ttf: 'truetype',
+  otf: 'opentype',
+}
 
 export function customFontFaceCSS(fonts: CustomFont[]): string {
   return fonts

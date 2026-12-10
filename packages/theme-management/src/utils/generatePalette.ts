@@ -82,7 +82,10 @@ export function generatePaletteFromColor(
   const brandHex = hexSeed ? `#${hexSeed[1].toLowerCase()}` : parsed ? oklchToHex(brand) : '#3b82f6'
   const h = brand.h
   // A grey or black brand has no hue to lend; its neutrals stay grey.
-  const tint = brand.c < 0.02 ? 0 : TINT_CHROMA[options.neutralTint ?? 'subtle'] * clamp(brand.c / 0.12, 0.3, 1)
+  const tint =
+    brand.c < 0.02
+      ? 0
+      : TINT_CHROMA[options.neutralTint ?? 'subtle'] * clamp(brand.c / 0.12, 0.3, 1)
   const n = (l: number, extra = 1) => ({ l, c: tint * extra, h })
   const hex = (c: Oklch) => oklchToHex(c)
   const textOn = (text: Oklch, surface: Oklch) => hex(ensureContrast(text, surface, 4.5))
@@ -203,7 +206,11 @@ export function extractDominantColors(image: HTMLImageElement, count = 5): strin
         (e) =>
           '#' +
           [e.r, e.g, e.b]
-            .map((sum) => Math.round(sum / e.n).toString(16).padStart(2, '0'))
+            .map((sum) =>
+              Math.round(sum / e.n)
+                .toString(16)
+                .padStart(2, '0'),
+            )
             .join(''),
       )
   } catch {

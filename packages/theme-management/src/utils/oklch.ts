@@ -42,8 +42,7 @@ function oklchToLinearRgb({ l: L, c, h }: Oklch): Rgb {
   }
 }
 
-const inGamut = ({ r, g, b }: Rgb) =>
-  [r, g, b].every((v) => v >= -1e-4 && v <= 1 + 1e-4)
+const inGamut = ({ r, g, b }: Rgb) => [r, g, b].every((v) => v >= -1e-4 && v <= 1 + 1e-4)
 
 /**
  * Bring a colour into sRGB by lowering chroma only (binary search), so hue and
@@ -113,7 +112,12 @@ function parseRgb(input: string): Rgb | null {
   const hex = value.match(/^#?([0-9a-f]{3,8})$/i)
   if (hex) {
     let h = hex[1]
-    if (h.length === 3 || h.length === 4) h = h.slice(0, 3).split('').map((c) => c + c).join('')
+    if (h.length === 3 || h.length === 4)
+      h = h
+        .slice(0, 3)
+        .split('')
+        .map((c) => c + c)
+        .join('')
     if (h.length !== 6 && h.length !== 8) return null
     return {
       r: parseInt(h.slice(0, 2), 16) / 255,
@@ -123,7 +127,10 @@ function parseRgb(input: string): Rgb | null {
   }
 
   const nums = (body: string) =>
-    body.split(/[\s,/]+/).filter(Boolean).map((part) => ({ n: parseFloat(part), pct: part.endsWith('%') }))
+    body
+      .split(/[\s,/]+/)
+      .filter(Boolean)
+      .map((part) => ({ n: parseFloat(part), pct: part.endsWith('%') }))
 
   const rgb = value.match(/^rgba?\(([^)]*)\)$/i)
   if (rgb) {
@@ -133,7 +140,9 @@ function parseRgb(input: string): Rgb | null {
     return { r: ch(r), g: ch(g), b: ch(b) }
   }
 
-  const hsl = value.match(/^hsla?\(([^)]*)\)$/i) ?? value.match(/^(\s*[\d.]+(?:deg)?\s+[\d.]+%\s+[\d.]+%\s*)$/)
+  const hsl =
+    value.match(/^hsla?\(([^)]*)\)$/i) ??
+    value.match(/^(\s*[\d.]+(?:deg)?\s+[\d.]+%\s+[\d.]+%\s*)$/)
   if (hsl) {
     const [h, s, l] = nums(hsl[1])
     if (!l) return null
@@ -218,7 +227,9 @@ export function ensureContrast(color: Oklch, against: Oklch, target: number): Ok
 export function readableOn(background: Oklch): string {
   const white = { l: 1, c: 0, h: 0 }
   const black = { l: 0, c: 0, h: 0 }
-  return contrastRatio(white, background) >= contrastRatio(black, background) ? '#ffffff' : '#000000'
+  return contrastRatio(white, background) >= contrastRatio(black, background)
+    ? '#ffffff'
+    : '#000000'
 }
 
 export const TONAL_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const

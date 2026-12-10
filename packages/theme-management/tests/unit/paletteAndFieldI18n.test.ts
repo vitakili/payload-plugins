@@ -94,7 +94,7 @@ describe('field translations', () => {
     expect(tab.label.de).toBe('Darstellung')
     expect(tab.label.cs).toBe('Nastavení vzhledu')
     const button = findField(fields, 'buttonVariant')!
-    expect(button.label).toMatchObject({ de: 'Hauptschaltfläche', en: 'Primary Button Style' })
+    expect(button.label).toMatchObject({ de: 'Hauptschaltfläche', en: 'Main button' })
     expect(button.admin.description.de).toBe('Stil')
     expect(button.options.find((o: any) => o.value === 'filled').label.de).toBe('Gefüllt')
     expect(findField(fields, 'primary')!.label.de).toBe('Primär')
