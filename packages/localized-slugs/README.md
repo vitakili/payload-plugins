@@ -180,7 +180,7 @@ registerTranslations({
 
 Call it before `buildConfig`, since labels are read when the plugin runs.
 
-## Upgrading from 1.x
+## Upgrading from 1.1.x
 
 See [CHANGELOG.md](./CHANGELOG.md).
 

@@ -155,13 +155,15 @@ export function designTokens(input: DesignSystemInput = {}): Record<string, stri
     out['--elevation-4'] = `0 4px 8px ${shade(0.06)}, 0 20px 40px ${shade(0.14)}`
   }
 
-  // Motion: durations and the two curves worth having.
+  // Motion: durations and the two curves worth having. Prefixed `--motion-`:
+  // Tailwind v4 owns --ease-out / --ease-in-out in its theme, and defining them
+  // here (more specific than :root) would retime every `ease-out` utility.
   const m = MOTION[input.animationLevel ?? 'medium'] ?? MOTION.medium
-  out['--duration-fast'] = `${m.fast}ms`
-  out['--duration-base'] = `${m.base}ms`
-  out['--duration-slow'] = `${m.slow}ms`
-  out['--ease-out'] = 'cubic-bezier(0.22, 1, 0.36, 1)'
-  out['--ease-in-out'] = 'cubic-bezier(0.65, 0, 0.35, 1)'
+  out['--motion-duration-fast'] = `${m.fast}ms`
+  out['--motion-duration-base'] = `${m.base}ms`
+  out['--motion-duration-slow'] = `${m.slow}ms`
+  out['--motion-ease-out'] = 'cubic-bezier(0.22, 1, 0.36, 1)'
+  out['--motion-ease-in-out'] = 'cubic-bezier(0.65, 0, 0.35, 1)'
 
   return out
 }
