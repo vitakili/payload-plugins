@@ -509,7 +509,8 @@ never touches them renders as before and any rule of the site's own wins.
 **Saving.** A change that makes a text colour drop below WCAG AA (4.5:1)
 against its surface — a pair that passed before — is refused until the editor
 ticks *Save even though some text is hard to read*. Palettes that already
-failed do not block unrelated saves. The check is the `acceptLowContrast`
+failed do not block unrelated saves, and writes without a user (seeders,
+provisioning, jobs) are never stopped. The check is the `acceptLowContrast`
 virtual field; nothing is stored.
 
 ### Markup hooks
