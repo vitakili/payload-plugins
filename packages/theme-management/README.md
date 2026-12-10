@@ -499,7 +499,7 @@ in OKLCH and emitted with the theme:
 | Type | `--step--2` … `--step-6` (fluid `clamp()`), `--leading-*`, `--tracking-*`, `--measure` | heading sizes, base size, line length |
 | Space | `--space-3xs` … `--space-3xl`, `--container-width`, `--container-padding`, `--section-space` | spacing, content width |
 | Elevation | `--shadow-color`, `--elevation-1` … `--elevation-4` | shadows, tinted with the page |
-| Motion | `--duration-fast/base/slow`, `--ease-out`, `--ease-in-out` | motion level |
+| Motion | `--motion-duration-fast/base/slow`, `--motion-ease-out`, `--motion-ease-in-out` | motion level |
 
 Tokens never style an element by themselves. Element rules (heading sizes,
 line length in articles, balanced line breaks, aligned digits) are written only

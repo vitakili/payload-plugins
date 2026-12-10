@@ -5,7 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - Unreleased (publish with a **major** bump)
+## [Unreleased]
+
+### 🐛 Fixes
+
+- **A page saved with `_status: 'draft'` but without `draft: true` got no
+  map on the document.** Payload writes the document itself in that case (and
+  seeders do exactly this), but the hook took it for a draft save and updated
+  only the version, so public reads had no `localizedSlugs`. The document and
+  its latest version now each get the map of their own stored slugs, whatever
+  kind of save it was.
+
+## [1.2.0] - 2026-12-10
+
+Planned as 2.0.0 and published as 1.2.0. It contains the breaking changes
+listed below, so an app that depends on `^1.1.x` receives them on its next
+install: follow *Upgrading* before reinstalling, or pin `1.1.9`.
 
 The plugin now does the whole job. Every app using 1.x wrote its own localized
 `slug` field, its own `fullPath` with the parent's path, its own uniqueness

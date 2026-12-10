@@ -103,10 +103,9 @@ export interface WriteResult {
  * adapter. No operation runs, so no other hook fires, no version is created
  * and access is not consulted — this is derived data, not an edit.
  *
- * - A publish (or a collection without drafts) updates the document.
- * - A collection with versions also updates the latest version, which is what
- *   draft mode and live preview read. A draft save updates only that.
- * - Nothing is written when the stored map is already right.
+ * - The document and its latest version (what draft mode and live preview
+ *   read) each get the map of their own stored slugs.
+ * - Nothing is written when a stored map is already right.
  */
 export async function writeLocalizedSlugs(args: WriteArgs): Promise<WriteResult> {
   const { req, collection, id, options, doc, dryRun = false } = args
@@ -115,14 +114,17 @@ export async function writeLocalizedSlugs(args: WriteArgs): Promise<WriteResult>
   const locale = typeof req.locale === 'string' && req.locale !== 'all' ? req.locale : undefined
   const published = args.published ?? (doc ? isPublishedSave(collection, doc, locale) : true)
 
-  const main = published
-    ? ((await db.findOne({
-        collection: slug,
-        where: { id: { equals: id } },
-        locale: 'all',
-        req,
-      })) as Record<string, unknown> | null)
-    : null
+  // The document and its latest version each get the map of their *own*
+  // stored slugs: a draft save changes only the version, a publish both, and
+  // a save that sets `_status: 'draft'` without `draft: true` (seeders do)
+  // writes the document too. Reading each one, rather than guessing which of
+  // them this save touched, is right in every case.
+  const main = (await db.findOne({
+    collection: slug,
+    where: { id: { equals: id } },
+    locale: 'all',
+    req,
+  })) as Record<string, unknown> | null
 
   let latest: Record<string, unknown> | undefined
   if (collection.versions) {
@@ -139,20 +141,24 @@ export async function writeLocalizedSlugs(args: WriteArgs): Promise<WriteResult>
   }
   const latestVersion = latest?.version as Record<string, unknown> | undefined
 
-  const source = (published ? main : latestVersion) ?? main ?? latestVersion ?? null
-  const current = doc && locale ? { doc, locale } : undefined
-  const localizedSlugs = computeLocalizedSlugs(source, options, current)
+  const mainMap = main ? computeLocalizedSlugs(main, options) : null
+  const versionMap = latestVersion ? computeLocalizedSlugs(latestVersion, options) : null
+  // What the caller sees: the map of whichever copy this save is about.
+  const localizedSlugs =
+    (published ? mainMap : versionMap) ??
+    mainMap ??
+    versionMap ??
+    computeLocalizedSlugs(doc ?? null, options, doc && locale ? { doc, locale } : undefined)
 
-  const writeDocument = Boolean(main) && !localizedSlugsEqual(main?.localizedSlugs, localizedSlugs)
+  const writeDocument = Boolean(mainMap) && !localizedSlugsEqual(main?.localizedSlugs, mainMap!)
   const writeVersion =
-    Boolean(latest && latestVersion) &&
-    !localizedSlugsEqual(latestVersion?.localizedSlugs, localizedSlugs)
+    Boolean(latest && versionMap) && !localizedSlugsEqual(latestVersion?.localizedSlugs, versionMap!)
 
   if (!dryRun && writeDocument) {
     await db.updateOne({
       collection: slug,
       id,
-      data: { localizedSlugs },
+      data: { localizedSlugs: mainMap },
       req,
       returning: false,
     })
@@ -167,7 +173,7 @@ export async function writeLocalizedSlugs(args: WriteArgs): Promise<WriteResult>
       id: versionId as number | string,
       versionData: {
         ...(rest as Record<string, unknown>),
-        version: { ...latestVersion, localizedSlugs },
+        version: { ...latestVersion, localizedSlugs: versionMap },
       } as never,
       req,
       returning: false,

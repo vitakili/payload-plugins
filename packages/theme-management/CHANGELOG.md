@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### 🐛 Fixes
+
+- **Motion tokens no longer override Tailwind v4.** 2.6.0 emitted `--ease-out`
+  and `--ease-in-out`, which Tailwind v4 defines in its default theme; set on
+  `:root[data-theme]` they won, and every `ease-out` / `ease-in-out` utility on
+  the site took the theme's curve. They are now `--motion-ease-out`,
+  `--motion-ease-in-out` and `--motion-duration-fast/base/slow`. A test fails if
+  a design token takes a name from Tailwind's default theme again.
+
+## [2.6.0] - 2026-12-10
+
 ### 🎨 Colour, built in OKLCH
 
 - **The palette generator keeps your brand colour exactly.** It rebuilt it at

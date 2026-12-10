@@ -32,7 +32,14 @@ describe('design tokens', () => {
   })
 
   it('has no motion when motion is off', () => {
-    expect(designTokens({ animationLevel: 'none' })['--duration-base']).toBe('0ms')
+    expect(designTokens({ animationLevel: 'none' })['--motion-duration-base']).toBe('0ms')
+  })
+
+  it('never defines a name Tailwind v4 puts in its default theme', () => {
+    // A runtime value for one of these silently retimes or resizes utilities.
+    const tailwind = /^--(ease-(in|out|in-out)|spacing|container-(3xs|2xs|xs|sm|md|lg|xl|[2-7]xl)|shadow-|blur-|animate-|leading-(tight|snug|normal|relaxed|loose)|tracking-(tighter|tight|normal|wide|wider|widest))/
+    const clashes = Object.keys(designTokens({ typeScale: 'classic' })).filter((name) => tailwind.test(name))
+    expect(clashes).toEqual([])
   })
 
   it('styles elements only for explicit choices', () => {
