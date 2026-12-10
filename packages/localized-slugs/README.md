@@ -1,513 +1,189 @@
 # @kilivi/payloadcms-localized-slugs
 
-Localized slugs plugin for Payload CMS v3 with multi-locale support. Automatically copies and manages URL-friendly slugs for collections with internationalization (i18n) capabilities.
+Localized slugs and full paths for Payload CMS v3, working out of the box:
 
-## Features
+- **A slug per language, generated from that language's title.** `Dvoulůžkový pokoj` → `dvouluzkovy-pokoj`, `Double room` → `double-room`. An editor who types their own slug switches generation off for that language.
+- **Nested paths.** A page under `/pokoje` lives at `/pokoje/dvouluzkovy-pokoj`, and its children follow when a parent is renamed.
+- **Unique among siblings**, per language and per tenant (`cenik`, `cenik-2`).
+- **One read for every language's URL.** Each document carries a `localizedSlugs` map — what a language switcher, `hreflang` tags and a sitemap need — kept up to date on every save, drafts included.
+- **Helpers** for alternates, the switcher link, looking a page up by its path, and repairing old data.
 
-- 🌐 Multi-locale slug support (Czech, English, and extensible)
-- � Copy slug/fullPath values from existing localized fields to `localizedSlugs`
-- 🎯 Automatic localization detection (handles both localized and non-localized fields)
-- 🔗 Full path support for hierarchical content
-- ⚙️ Configurable per-collection settings
-- 📦 Zero dependencies (Payload only)
-- ✅ TypeScript support with full type safety
-- 🎨 Client-side components for frontend integration
-- ✅ **Fully compatible with multitenant plugins** - no infinite loops!
+Works with MongoDB and SQL adapters; the test suite runs against both.
 
-## Documentation
-
-- 📖 [Integration Guide](./INTEGRATION_GUIDE.md) - **Start here!** Complete setup and troubleshooting
-- 📖 [Client Components Usage Guide](./CLIENT_COMPONENTS_GUIDE.md) - How to use client components in your Next.js app
-- 🚀 [Quick Start Guide](./QUICK_START.md)
-- 🏢 [Multi-Tenant Guide](./MULTI_TENANT.md)
-- 📦 [NPM Deployment Guide](./NPM_DEPLOYMENT.md)
-
-## Installation
+## Install
 
 ```bash
-npm install @kilivi/payloadcms-localized-slugs
-# or
 pnpm add @kilivi/payloadcms-localized-slugs
-# or
-yarn add @kilivi/payloadcms-localized-slugs
 ```
 
-## Basic Usage
-
-```typescript
+```ts
+// payload.config.ts
 import { localizedSlugsPlugin } from '@kilivi/payloadcms-localized-slugs'
 
 export default buildConfig({
+  localization: { locales: ['cs', 'en'], defaultLocale: 'cs' },
   plugins: [
     localizedSlugsPlugin({
-      enabled: true,
-      locales: ['cs', 'en'],
-      collections: [
-        {
-          collection: 'pages',
-          slugField: 'slug',
-          fullPathField: 'fullPath',
-        },
-      ],
-      enableLogging: true, // Show debug logs
+      collections: ['pages', 'posts'],
     }),
+    // nested-docs (or any plugin adding a `parent` field) may come before or after
   ],
 })
 ```
 
-## How It Works
+That is the whole setup. Locales come from `localization` unless you pass `locales`.
 
-The plugin automatically:
+## What it adds to a collection
 
-1. **Detects localized fields** - Works with both `localized: true` and regular fields
-2. **Copies values** - Takes `slug` and `fullPath` values and copies them to `localizedSlugs`
-3. **Creates a computed field** - Stores the localized slugs for easy access
-4. **Prevents infinite loops** - Uses internal flags to prevent multitenant recursion
+| Field | Localized | What it is |
+|---|---|---|
+| `slug` | yes | Generated from `title` in the language being saved. Sidebar. |
+| `slugFromTitle` | yes | "Generate from title" checkbox, on by default. Unticked automatically when the editor types a different slug. |
+| `fullPath` | yes | Parent's `fullPath` + own slug; `/` for a home slug. Read-only, computed on save. |
+| `localizedSlugs` | no | `{ cs: { slug, fullPath }, en: { slug, fullPath } }`. Hidden. |
 
-## Example Output
+A collection that **already has** a `slug` or `fullPath` field keeps it: the plugin adds only what is missing (`addFields: 'auto'`) and mirrors whatever your fields store into `localizedSlugs`. Your own `fullPath` is taken as it is, nested part included.
 
-**Input Collection:**
+### Options per collection
 
-```typescript
-{
-  name: 'slug',
-  type: 'text',
-  localized: true,  // Must be localized!
-}
-{
-  name: 'fullPath',
-  type: 'text',
-  localized: true,  // Must be localized!
-}
-```
-
-**Output Document:**
-
-```json
-{
-  "slug": {
-    "en": "contact-us",
-    "cs": "kontaktujte-nas"
-  },
-  "fullPath": {
-    "en": "/contact-us",
-    "cs": "/kontaktujte-nas"
-  },
-  "localizedSlugs": {
-    "en": {
-      "slug": "contact-us",
-      "fullPath": "/contact-us"
-    },
-    "cs": {
-      "slug": "kontaktujte-nas",
-      "fullPath": "/kontaktujte-nas"
-    }
-  }
-}
-```
-
-        {
-          collection: 'pages',
-          slugField: 'urlSlug',
-          generateFromTitle: true,
-          titleField: 'pageTitle',
-        },
-      ],
-      enableLogging: true,
-    }),
-
-],
-})
-
-````
-
-## Configuration
-
-### Plugin Options
-
-```typescript
-interface LocalizedSlugsPluginOptions {
-  /** Whether the plugin is enabled (default: true) */
-  enabled?: boolean
-
-  /** Array of supported locales (default: ['cs', 'en']) */
-  locales?: ('cs' | 'en')[]
-
-  /** Default locale (default: 'cs') */
-  defaultLocale?: 'cs' | 'en'
-
-  /** Collections configuration */
-  collections?: CollectionConfig[]
-
-  /** Enable console logging (default: false) */
-  enableLogging?: boolean
-
-  /** Custom diacritics mapping for slug generation */
-  customDiacriticsMap?: Record<string, string>
-}
-````
-
-### Collection Configuration
-
-```typescript
-interface CollectionConfig {
-  /** Collection slug */
-  collection: string
-
-  /** Field name for the slug (default: 'slug') */
-  slugField?: string
-
-  /** Field name for the full path (default: 'fullPath') */
-  fullPathField?: string
-
-  /** Auto-generate slugs from title field (default: false) */
-  generateFromTitle?: boolean
-
-  /** Title field name for auto-generation (default: 'title') */
-  titleField?: string
-}
-```
-
-## How It Works
-
-### Slug Generation
-
-The plugin automatically generates URL-friendly slugs from titles:
-
-- Converts text to lowercase
-- Removes diacritics (ž → z, č → c, etc.)
-- Replaces spaces and special characters with hyphens
-- Removes duplicate hyphens
-- Trims leading/trailing hyphens
-
-**Example:**
-
-```
-"Čeština" → "cestina"
-"Hello World" → "hello-world"
-"C++ Programming" → "c-programming"
-```
-
-### Localized Slugs
-
-Each locale gets its own slug based on the localized title:
-
-```typescript
-// In your collection:
-{
-  title: {
-    cs: "Přispívání",
-    en: "Contributing"
-  },
-  slug: {
-    cs: "prispivani",      // Auto-generated
-    en: "contributing"     // Auto-generated
-  }
-}
-```
-
-### Full Path Generation
-
-For hierarchical collections (e.g., pages with parents), the plugin generates full paths:
-
-```typescript
-// Parent: /docs
-// Child with slug "guides" → /docs/guides
-{
-  slug: "guides",
-  fullPath: "/docs/guides"  // Auto-generated
-}
-```
-
-## Extending Locales
-
-To add custom locales beyond Czech and English:
-
-```typescript
-import { localizedSlugsPlugin } from '@kilivi/payloadcms-localized-slugs'
-
+```ts
 localizedSlugsPlugin({
-  locales: ['cs', 'en', 'sk'], // Add Slovak
-  defaultLocale: 'cs',
-  customDiacriticsMap: {
-    š: 's',
-    ž: 'z',
-    ť: 't',
-    ľ: 'l',
-  },
-  // ... rest of config
-})
-```
-
-## Custom Diacritics Mapping
-
-Override the default diacritics mapping:
-
-```typescript
-localizedSlugsPlugin({
-  customDiacriticsMap: {
-    á: 'a',
-    é: 'e',
-    í: 'i',
-    ó: 'o',
-    ú: 'u',
-    ü: 'u',
-  },
-})
-```
-
-## Integration with Collections
-
-### Basic Collection Setup
-
-```typescript
-export const Posts: CollectionConfig = {
-  slug: 'posts',
-  fields: [
-    {
-      name: 'title',
-      type: 'text',
-      required: true,
-      localized: true,
-    },
-    {
-      name: 'slug',
-      type: 'text',
-      localized: true,
-      admin: {
-        description: 'Auto-generated from title. Edit to customize.',
-      },
-    },
-    {
-      name: 'content',
-      type: 'richText',
-      localized: true,
-    },
-  ],
-}
-```
-
-### Hierarchical Collection (with Parent)
-
-```typescript
-export const Pages: CollectionConfig = {
-  slug: 'pages',
-  fields: [
-    {
-      name: 'parent',
-      type: 'relationship',
-      relationTo: 'pages',
-      required: false,
-    },
-    {
-      name: 'title',
-      type: 'text',
-      localized: true,
-      required: true,
-    },
-    {
-      name: 'slug',
-      type: 'text',
-      localized: true,
-    },
-    {
-      name: 'fullPath',
-      type: 'text',
-      localized: true,
-      admin: {
-        readOnly: true,
-        description: 'Full URL path (auto-generated)',
-      },
-    },
-  ],
-}
-```
-
-## API Reference
-
-### `createLocalizedSlugField`
-
-Creates a localized slug field configuration:
-
-```typescript
-import { createLocalizedSlugField } from '@kilivi/payloadcms-localized-slugs/fields'
-
-const slugField = createLocalizedSlugField({
-  locales: ['cs', 'en'],
-  defaultLocale: 'cs',
-})
-```
-
-### `createPopulateLocalizedSlugsHook`
-
-Creates a hook for automatic slug generation:
-
-```typescript
-import { createPopulateLocalizedSlugsHook } from '@kilivi/payloadcms-localized-slugs/hooks'
-
-const beforeChangeHook = createPopulateLocalizedSlugsHook({
-  slugField: 'slug',
-  titleField: 'title',
-  locales: ['cs', 'en'],
-})
-```
-
-## Examples
-
-### Blog with Localized Posts
-
-```typescript
-import { localizedSlugsPlugin } from '@kilivi/payloadcms-localized-slugs'
-
-export default buildConfig({
   collections: [
     {
-      slug: 'posts',
-      fields: [
-        { name: 'title', type: 'text', localized: true },
-        { name: 'slug', type: 'text', localized: true },
-        { name: 'content', type: 'richText', localized: true },
-      ],
-    },
-  ],
-  plugins: [
-    localizedSlugsPlugin({
-      locales: ['cs', 'en'],
-      collections: [
-        {
-          collection: 'posts',
-          generateFromTitle: true,
-        },
-      ],
-    }),
-  ],
-})
-```
-
-### Documentation Site with Hierarchy
-
-```typescript
-localizedSlugsPlugin({
-  locales: ['cs', 'en'],
-  collections: [
-    {
-      collection: 'docs',
+      collection: 'pages',
+      titleField: 'title',      // what the slug is generated from
       slugField: 'slug',
-      fullPathField: 'urlPath',
-      generateFromTitle: true,
-      titleField: 'title',
+      fullPathField: 'fullPath',
+      generateFromTitle: true,  // default of the checkbox
+      addFields: 'auto',        // true | false | 'auto'
+      parentField: 'parent',    // used only if the collection has it at runtime; false = flat
+      unique: true,             // among siblings, per locale and tenant
+      tenantField: 'tenant',    // used only if the collection has it at runtime
+      homeSlugs: ['home'],      // slugs whose path is `/`
+      resaveChildren: true,     // re-save children when a path changes
     },
   ],
 })
 ```
 
-## Troubleshooting
+`parentField` and `tenantField` are checked against the final config at runtime, so it does not matter whether nested-docs or the multi-tenant plugin runs before or after this one.
 
-### Slugs Not Auto-Generating
+If another plugin already re-saves children on every parent change (nested-docs does), you can set `resaveChildren: false` to avoid saving them twice. Leaving it on is harmless.
 
-- Ensure `generateFromTitle: true` in collection config
-- Check that the `titleField` matches your field name
-- Verify the title field is `localized: true`
+## Reading the paths
 
-### Diacritics Not Converting Correctly
+### Server (metadata, sitemap, routing)
 
-- Provide a `customDiacriticsMap` for unsupported characters
-- Check the locale matches your content
+```ts
+import {
+  findByLocalizedPath,
+  getAlternateLanguages,
+  getLocalizedPaths,
+} from '@kilivi/payloadcms-localized-slugs/server'
 
-### Full Paths Not Generating
+// app/[locale]/[...slug]/page.tsx
+const page = await findByLocalizedPath(payload, {
+  collection: 'pages',
+  path: `/${slug.join('/')}`,       // '/pokoje/dvouluzkovy-pokoj', '/' for home
+  locale,
+  where: { tenant: { equals: tenantId } },
+  draft: isDraftMode,
+})
 
-- Ensure the collection has a parent relationship field
-- Verify `fullPathField` matches your field name
-- Full paths only generate for hierarchical collections
+export const generateMetadata = async () => ({
+  alternates: {
+    languages: getAlternateLanguages(page, {
+      locales: ['cs', 'en'],
+      defaultLocale: 'cs',
+      baseUrl: 'https://example.cz',
+    }),
+    // → { cs: 'https://example.cz/cs/pokoje/…', en: 'https://example.cz/en/rooms/…', 'x-default': … }
+  },
+})
 
-## Client-Side Usage
+getLocalizedPaths(page, ['cs', 'en']) // { cs: '/pokoje/…', en: '/rooms/…' }
+```
 
-The plugin provides client components for use in your Next.js frontend application.
+`findByLocalizedPath` matches a `fullPath` stored with or without the leading slash, so it works on data written by older versions too. A locale whose path is unknown is left out of the alternates rather than guessed.
 
-### Installation in Next.js App
+Every helper takes `prefixDefaultLocale: false` (with `defaultLocale`) for sites that serve the default language without a prefix.
 
-```typescript
-// app/layout.tsx
-'use client'
+### Client (language switcher)
 
+```tsx
+// layout
 import { SlugProvider } from '@kilivi/payloadcms-localized-slugs/client'
+<SlugProvider>{children}</SlugProvider>
 
-export default function RootLayout({ children }) {
-  return (
-    <html>
-      <body>
-        <SlugProvider>
-          {children}
-        </SlugProvider>
-      </body>
-    </html>
-  )
-}
-```
-
-### Using Client Components
-
-```typescript
-// app/[locale]/posts/[slug]/page.tsx
+// page
 import { ClientSlugHandler } from '@kilivi/payloadcms-localized-slugs/client'
+<ClientSlugHandler localizedSlugs={page.localizedSlugs} />
 
-export default async function PostPage({ params }) {
-  const post = await getPayloadData('posts', params.slug)
-
-  return (
-    <div>
-      <ClientSlugHandler localizedSlugs={post.localizedSlugs} />
-      <h1>{post.title}</h1>
-    </div>
-  )
-}
+// switcher
+import { localeSwitchHref, useSlugContext } from '@kilivi/payloadcms-localized-slugs/client'
+const { state } = useSlugContext()
+const href = localeSwitchHref({
+  localizedSlugs: state.localizedSlugs,
+  targetLocale: 'en',
+  pathname,               // usePathname()
+  locales: ['cs', 'en'],
+})
 ```
 
-### Language Switcher Example
+On a route that is not a CMS document, `localeSwitchHref` keeps the path and swaps the locale prefix.
 
-```typescript
-'use client'
+## How `localizedSlugs` is kept current
 
-import { useSlugContext } from '@kilivi/payloadcms-localized-slugs/client'
-import Link from 'next/link'
+After each save, one `afterChange` hook reads the stored document (all locales), computes the map and writes it **once, through the database adapter** — and only if it changed. No second operation runs, so no other hook fires, no extra version is created and access is not consulted: it is derived data, not an edit. A failure is logged and never fails the save.
 
-export function LanguageSwitcher() {
-  const { state } = useSlugContext()
-  const { localizedSlugs } = state
+- A publish (or a collection without drafts) updates the document.
+- A collection with versions also updates the latest version, so draft mode and live preview show the new paths. A draft save touches only the version.
 
-  return (
-    <nav>
-      {Object.entries(localizedSlugs).map(([locale, slug]) => (
-        <Link key={locale} href={`/${locale}/${slug}`}>
-          {locale.toUpperCase()}
-        </Link>
-      ))}
-    </nav>
-  )
-}
+## Repairing existing data
+
+```ts
+import { resyncLocalizedSlugs } from '@kilivi/payloadcms-localized-slugs/server'
+
+const report = await resyncLocalizedSlugs(payload, { collection: 'pages', dryRun: true })
+console.log(report.changed) // [{ id, before, after }]
+await resyncLocalizedSlugs(payload, { collection: 'pages' })
 ```
 
-📖 **For detailed client component usage, see the [Client Components Usage Guide](./CLIENT_COMPONENTS_GUIDE.md)**
+It recomputes `localizedSlugs` from the stored `slug` / `fullPath` without saving documents. To recompute `fullPath` itself (for example after adding the plugin's field), re-save the documents.
 
-## Performance
+## Building blocks
 
-- Slug generation happens on document creation/update via hooks
-- No runtime overhead for reads
-- Scales well with collection size
-- Supports batch operations
+For collections that place the fields themselves:
+
+```ts
+import { createSlugFields } from '@kilivi/payloadcms-localized-slugs'
+
+const { slug, fromTitle, fullPath } = createSlugFields({ titleField: 'name' })
+fields: [{ type: 'row', fields: [slug, fromTitle] }, fullPath]
+```
+
+Also exported: `slugify`, `generateSlugFromTitle`, `computeLocalizedSlugs`, `writeLocalizedSlugs`, `normalizePath`, `buildLocalizedHref`, `localeSwitchHref`.
+
+`slugify` keeps the 1.x output (so existing URLs do not move) and additionally transliterates letters accent stripping cannot: `Łódź` → `lodz`, `Straße` → `strasse`.
+
+## Translations
+
+Field labels ship in English and Czech. Add a language:
+
+```ts
+import { registerTranslations } from '@kilivi/payloadcms-localized-slugs'
+
+registerTranslations({
+  de: { fields: { slugLabel: 'Slug', slugFromTitleLabel: 'Aus dem Titel erzeugen', fullPathLabel: 'Adresse' } },
+})
+```
+
+Call it before `buildConfig`, since labels are read when the plugin runs.
+
+## Upgrading from 1.x
+
+See [CHANGELOG.md](./CHANGELOG.md).
 
 ## License
 
 MIT
-
-## Author
-
-Kilián Vít
-
-## Contributing
-
-Contributions welcome! Please open an issue or submit a PR.
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md) for version history.

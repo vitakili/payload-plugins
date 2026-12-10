@@ -6,6 +6,7 @@ import { escapeStyleText } from '../utils/cssSafety.js'
 import { resolveThemeConfiguration } from '../utils/resolveThemeConfiguration.js'
 import type { ResolvedThemeConfiguration } from '../utils/resolveThemeConfiguration.js'
 import { createFallbackCriticalCSS, getThemeCriticalCSS } from '../utils/themeAssets.js'
+import { customFontFaceCSS } from '../utils/customFonts.js'
 import { generateThemeColorsCss } from '../utils/themeColors.js'
 import { loadThemeFontFaces } from '../utils/themeFontFaces.js'
 import { generateThemeCSS } from '../utils/themeUtils.js'
@@ -113,6 +114,7 @@ export async function ServerThemeInjector({
     typography,
     visualEffects,
     componentStyles,
+    designSystem,
   } = resolvedConfiguration
 
   // Use resolved configuration directly
@@ -130,6 +132,7 @@ export async function ServerThemeInjector({
     typography: typography ?? undefined,
     visualEffects: visualEffects ?? null,
     componentStyles: componentStyles ?? null,
+    designSystem,
   }
 
   let criticalCSS = await getThemeCriticalCSS(theme as ThemeDefaults)
@@ -161,7 +164,10 @@ ${borderRadiusCSS}
     allowColorModeToggle === false ? (colorMode === 'dark' ? 'dark' : 'light') : 'light dark'
   const colorSchemeBlock = `:root {\n  color-scheme: ${colorScheme};\n}`
 
+  const customFontsCSS = customFontFaceCSS(resolvedConfiguration.customFonts ?? [])
+
   const combinedCSS = [
+    customFontsCSS,
     criticalCSS,
     colorSchemeBlock,
     borderRadiusBlock,

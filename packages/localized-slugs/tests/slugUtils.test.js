@@ -24,7 +24,7 @@ describe('generateLocalizedSlugs', () => {
       localizedSlugs: {}, // Empty, should generate from title
     }
 
-    const result = generateLocalizedSlugs(pageData)
+    const result = generateLocalizedSlugs(pageData, undefined, ['en', 'cs'])
 
     // When localizedSlugs is empty, it falls back to default locales with fallback
     expect(result.en).toBe('/')
@@ -37,7 +37,7 @@ describe('generateLocalizedSlugs', () => {
       localizedSlugs: {}, // Empty, should generate from title
     }
 
-    const result = generateLocalizedSlugs(pageData)
+    const result = generateLocalizedSlugs(pageData, undefined, ['en', 'cs'])
 
     // When localizedSlugs is empty, it falls back to default locales with fallback
     expect(result.en).toBe('/')
@@ -52,7 +52,7 @@ describe('generateLocalizedSlugs', () => {
       localizedSlugs: {}, // Empty, should generate from title
     }
 
-    const result = generateLocalizedSlugs(pageData)
+    const result = generateLocalizedSlugs(pageData, undefined, ['en', 'cs'])
 
     // When localizedSlugs is empty, it falls back to default locales with fallback
     expect(result.en).toBe('/')
@@ -69,8 +69,12 @@ describe('generateLocalizedSlugs', () => {
     const pageData = {}
     const fallbackPath = '/default-path'
 
-    const result = generateLocalizedSlugs(pageData, fallbackPath)
+    const result = generateLocalizedSlugs(pageData, fallbackPath, ['en', 'cs'])
 
     expect(result).toEqual({ en: '/default-path', cs: '/default-path' })
+  })
+
+  test('assumes no locales when none are given (2.0)', () => {
+    expect(generateLocalizedSlugs({}, '/x')).toEqual({})
   })
 })

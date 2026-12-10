@@ -388,6 +388,7 @@ const tenantThemeConfiguration = await fetchThemeConfiguration({
 | `i18n` | `ThemeManagementI18nOptions` | `undefined` | Extend or override admin translations |
 | `tenantField` | `string` | `livePreview.tenantField` (`'tenant'`) | Tenant field on the target collection, for the palette endpoint |
 | `access` | `GlobalConfig['access']` | public read, signed-in update | Access of the standalone global |
+| `fontUploads` | `{ collection: string }` | `undefined` | Lets editors upload licensed font files into this upload collection (Typography → *Your own fonts*) |
 | `includeBrandIdentity` | `boolean` | `false` | Deprecated, has no effect |
 
 ### `livePreview` options
@@ -477,11 +478,39 @@ Full guide: [docs/TRANSLATIONS.md](./docs/TRANSLATIONS.md)
 | --- | --- | --- |
 | Visual effects | `themeConfiguration.visualEffects` | effectStyle, shadowIntensity, backdropBlur, borderStyle, borderWidth, glassOpacity |
 | Component styles | `themeConfiguration.componentStyles` | buttonVariant, buttonSize, cardStyle, cardHoverEffect, navbarStyle, footerStyle, imageStyle, linkStyle, enableScrollReveal, enableHoverAnimations |
-| Typography | `themeConfiguration.typography` | bodyFont, headingFont, bodyFontCustom, headingFontCustom, baseFontSize, lineHeight |
+| Typography | `themeConfiguration.typography` | bodyFont, headingFont, bodyFontCustom, headingFontCustom, baseFontSize, lineHeight, headingWeight, letterSpacing, typeScale, measure, textWrap, tabularNumbers, customFonts (with `fontUploads`) |
+| Shape & rhythm | `themeConfiguration` | borderRadius, spacing, containerWidth, animationLevel |
 
 `heroBackground` (hero style, patterns, dividers) is part of the `ThemeHeroBackground` type and the CSS generator, but the tab has no admin fields for it. Add them through `customThemeConfigurationSections` if you need them.
 
 Full reference: [docs/APPEARANCE_CONTROLS.md](./docs/APPEARANCE_CONTROLS.md)
+
+### Design tokens
+
+Besides the colours an editor sets, every site gets a full token set, computed
+in OKLCH and emitted with the theme:
+
+| Group | Tokens | From |
+| --- | --- | --- |
+| Status | `--success`, `--warning`, `--info` (+ `-foreground`) | stored, or derived from the palette |
+| Charts | `--chart-1` … `--chart-5` | stored, or the brand hue plus four evenly spread hues |
+| Sidebar | `--sidebar`, `--sidebar-foreground`, `--sidebar-primary`, … | derived (shadcn sidebar) |
+| Tonal scales | `--primary-50` … `--primary-950`, `--neutral-50` … `--neutral-950` | derived |
+| Type | `--step--2` … `--step-6` (fluid `clamp()`), `--leading-*`, `--tracking-*`, `--measure` | heading sizes, base size, line length |
+| Space | `--space-3xs` … `--space-3xl`, `--container-width`, `--container-padding`, `--section-space` | spacing, content width |
+| Elevation | `--shadow-color`, `--elevation-1` … `--elevation-4` | shadows, tinted with the page |
+| Motion | `--duration-fast/base/slow`, `--ease-out`, `--ease-in-out` | motion level |
+
+Tokens never style an element by themselves. Element rules (heading sizes,
+line length in articles, balanced line breaks, aligned digits) are written only
+for settings the editor explicitly chose, with zero specificity, so a site that
+never touches them renders as before and any rule of the site's own wins.
+
+**Saving.** A change that makes a text colour drop below WCAG AA (4.5:1)
+against its surface — a pair that passed before — is refused until the editor
+ticks *Save even though some text is hard to read*. Palettes that already
+failed do not block unrelated saves. The check is the `acceptLowContrast`
+virtual field; nothing is stored.
 
 ### Markup hooks
 

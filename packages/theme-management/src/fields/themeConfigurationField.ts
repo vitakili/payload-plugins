@@ -12,6 +12,8 @@ import { allThemePresets } from '../presets.js'
 import { getTranslations } from '../translations.js'
 import { validateCssValue } from '../utils/cssSafety.js'
 import { darkModeField, lightModeField } from './colorModeFields.js'
+import { checkNewContrastFailures, CONTRAST_ACK_FIELD } from './contrastGuard.js'
+import { createCustomFontsField } from './customFontsField.js'
 
 interface ThemeConfigurationFieldOptions {
   themePresets: ThemePreset[]
@@ -21,6 +23,8 @@ interface ThemeConfigurationFieldOptions {
   includeBrandIdentity: boolean
   enableAdvancedFeatures?: boolean
   useThemePreviewField?: boolean
+  /** Upload collection for editor-supplied font files; no field without it. */
+  fontUploadCollection?: string
   customThemeConfigurationFields?: Field[]
   customThemeConfigurationSections?: Array<{
     label: string | Record<string, string>
@@ -68,8 +72,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
       required: true,
       defaultValue: defaultTheme,
       label: {
-        en: 'Theme Selection',
-        cs: 'Výběr motivu',
+        en: 'Theme',
+        cs: 'Motiv',
       },
       validate: (value: unknown, options?: { req?: { i18n?: { language?: string } } }) => {
         if (typeof value === 'string' && value.trim().length > 0) {
@@ -287,6 +291,105 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
             },
           ],
         },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'typeScale',
+              type: 'select',
+              label: { en: 'Heading sizes', cs: 'Velikosti nadpisů' },
+              defaultValue: 'preset',
+              options: [
+                { label: { en: 'Use theme preset', cs: 'Podle motivu' }, value: 'preset' },
+                {
+                  label: {
+                    en: 'Gentle – headings close to the text',
+                    cs: 'Jemné – nadpisy blízko textu',
+                  },
+                  value: 'gentle',
+                },
+                { label: { en: 'Balanced', cs: 'Vyvážené' }, value: 'balanced' },
+                { label: { en: 'Classic', cs: 'Klasické' }, value: 'classic' },
+                { label: { en: 'Expressive', cs: 'Výrazné' }, value: 'expressive' },
+                {
+                  label: { en: 'Dramatic – large headlines', cs: 'Dramatické – velké titulky' },
+                  value: 'dramatic',
+                },
+              ],
+              admin: {
+                width: '50%',
+                description: {
+                  en: 'How much bigger each heading level is than the one below. Sizes shrink smoothly on phones.',
+                  cs: 'O kolik je každá úroveň nadpisu větší než ta pod ní. Na telefonu se velikosti plynule zmenší.',
+                },
+              },
+              dbName: 'type_scale',
+            },
+            {
+              name: 'measure',
+              type: 'select',
+              label: { en: 'Line length in articles', cs: 'Délka řádku v článcích' },
+              defaultValue: 'preset',
+              options: [
+                { label: { en: 'Leave to the site', cs: 'Nechat na webu' }, value: 'preset' },
+                {
+                  label: { en: 'Narrow (about 60 characters)', cs: 'Úzká (asi 60 znaků)' },
+                  value: 'narrow',
+                },
+                {
+                  label: { en: 'Comfortable (about 68)', cs: 'Pohodlná (asi 68)' },
+                  value: 'comfortable',
+                },
+                { label: { en: 'Wide (about 78)', cs: 'Široká (asi 78)' }, value: 'wide' },
+              ],
+              admin: {
+                width: '50%',
+                description: {
+                  en: 'Long lines tire the eye. Applies to article text, not to the layout.',
+                  cs: 'Dlouhé řádky unavují oči. Platí pro text článků, ne pro rozvržení.',
+                },
+              },
+              dbName: 'measure',
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'textWrap',
+              type: 'checkbox',
+              label: { en: 'Even line breaks', cs: 'Vyrovnané zalomení řádků' },
+              defaultValue: false,
+              admin: {
+                width: '50%',
+                description: {
+                  en: 'Headings break into lines of similar length; paragraphs avoid a lone word on the last line.',
+                  cs: 'Nadpisy se zalomí do podobně dlouhých řádků; odstavce nekončí osamoceným slovem.',
+                },
+              },
+            },
+            {
+              name: 'tabularNumbers',
+              type: 'checkbox',
+              label: {
+                en: 'Aligned digits in prices and tables',
+                cs: 'Zarovnané číslice v cenách a tabulkách',
+              },
+              defaultValue: false,
+              admin: {
+                width: '50%',
+                description: {
+                  en: 'Every digit the same width, so prices and times line up in a column.',
+                  cs: 'Všechny číslice stejně široké, takže ceny a časy lícují ve sloupci.',
+                },
+              },
+            },
+          ],
+        },
+        ...(options.fontUploadCollection
+          ? [createCustomFontsField(options.fontUploadCollection)]
+          : []),
       ],
     },
   ]
@@ -299,7 +402,7 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         name: 'borderRadius',
         type: 'select',
         label: {
-          en: 'Border Radius',
+          en: 'Corner rounding',
           cs: 'Zaoblení rohů',
         },
         defaultValue: 'medium',
@@ -312,10 +415,10 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         ],
         admin: {
           description: {
-            en: 'Default corner rounding for UI elements',
-            cs: 'Výchozí zaoblení rohů pro UI prvky',
+            en: 'How round buttons, cards and form fields are.',
+            cs: 'Jak kulaté jsou tlačítka, karty a formulářová pole.',
           },
-          width: '50%',
+          width: '33%',
         },
         dbName: 'border_radius',
       },
@@ -323,8 +426,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         name: 'spacing',
         type: 'select',
         label: {
-          en: 'Spacing Scale',
-          cs: 'Škála rozestupů',
+          en: 'Spacing',
+          cs: 'Rozestupy',
         },
         defaultValue: 'medium',
         options: [
@@ -334,12 +437,33 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         ],
         admin: {
           description: {
-            en: 'Global spacing between elements',
-            cs: 'Globální rozestupy mezi prvky',
+            en: 'How much room there is between and inside page elements.',
+            cs: 'Kolik místa je mezi prvky stránky a uvnitř nich.',
           },
-          width: '50%',
+          width: '33%',
         },
         dbName: 'spacing',
+      },
+      {
+        name: 'containerWidth',
+        type: 'select',
+        label: { en: 'Content width', cs: 'Šířka obsahu' },
+        defaultValue: 'preset',
+        options: [
+          { label: { en: 'Leave to the site', cs: 'Nechat na webu' }, value: 'preset' },
+          { label: { en: 'Narrow (960 px)', cs: 'Úzká (960 px)' }, value: 'narrow' },
+          { label: { en: 'Standard (1200 px)', cs: 'Standardní (1200 px)' }, value: 'standard' },
+          { label: { en: 'Wide (1440 px)', cs: 'Široká (1440 px)' }, value: 'wide' },
+          { label: { en: 'Full width', cs: 'Na celou šířku' }, value: 'full' },
+        ],
+        admin: {
+          width: '33%',
+          description: {
+            en: 'The widest a page section gets on a large screen (--container-width).',
+            cs: 'Kam nejdál se sekce roztáhne na velké obrazovce (--container-width).',
+          },
+        },
+        dbName: 'container_width',
       },
     ],
   })
@@ -375,7 +499,7 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
                 name: 'effectStyle',
                 type: 'select',
                 label: {
-                  en: 'Effect Style',
+                  en: 'Effect style',
                   cs: 'Styl efektů',
                 },
                 defaultValue: 'flat',
@@ -387,24 +511,27 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
                   },
                   {
                     label: {
-                      en: 'Glassmorphism (Frosted glass)',
-                      cs: 'Glassmorphism (mléčné sklo)',
+                      en: 'Frosted glass – only over a photo or colour',
+                      cs: 'Mléčné sklo – jen nad fotkou nebo barvou',
                     },
                     value: 'glass',
                   },
                   {
-                    label: { en: 'Neumorphism (Soft UI)', cs: 'Neumorphism (měkké UI)' },
+                    label: {
+                      en: 'Soft relief – faint edges, low contrast',
+                      cs: 'Měkký reliéf – slabé okraje, nízký kontrast',
+                    },
                     value: 'neumorphic',
                   },
                   {
-                    label: { en: 'Claymorphism (Clay-like)', cs: 'Claymorphism (hlína)' },
+                    label: { en: 'Clay – playful', cs: 'Hlína – hravé' },
                     value: 'clay',
                   },
                 ],
                 admin: {
                   description: {
-                    en: 'Visual style applied to cards, panels and interactive elements.',
-                    cs: 'Vizuální styl karet, panelů a interaktivních prvků.',
+                    en: 'Style of cards, panels and controls. Flat and Elevated suit most sites; the others are strong looks that work for one purpose, and date quickly.',
+                    cs: 'Styl karet, panelů a ovládacích prvků. Plochý a Vyvýšený sedí většině webů; ostatní jsou výrazné styly pro jeden účel, které rychle zestárnou.',
                   },
                   width: '50%',
                 },
@@ -414,8 +541,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
                 name: 'shadowIntensity',
                 type: 'select',
                 label: {
-                  en: 'Shadow Intensity',
-                  cs: 'Intenzita stínů',
+                  en: 'Shadows',
+                  cs: 'Stíny',
                 },
                 defaultValue: 'medium',
                 options: [
@@ -427,8 +554,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
                 ],
                 admin: {
                   description: {
-                    en: 'Global shadow depth for elevated elements.',
-                    cs: 'Globální hloubka stínů pro vyvýšené prvky.',
+                    en: 'How deep the shadows under cards and menus are.',
+                    cs: 'Jak hluboké jsou stíny pod kartami a nabídkami.',
                   },
                   width: '50%',
                 },
@@ -492,7 +619,7 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
                 name: 'borderStyle',
                 type: 'select',
                 label: {
-                  en: 'Border Style',
+                  en: 'Border style',
                   cs: 'Styl okrajů',
                 },
                 defaultValue: 'solid',
@@ -516,7 +643,7 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
                 name: 'borderWidth',
                 type: 'select',
                 label: {
-                  en: 'Border Width',
+                  en: 'Border width',
                   cs: 'Tloušťka okraje',
                 },
                 defaultValue: '1px',
@@ -556,15 +683,21 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'buttonVariant',
               type: 'select',
               label: {
-                en: 'Primary Button Style',
-                cs: 'Styl primárního tlačítka',
+                en: 'Main button',
+                cs: 'Hlavní tlačítko',
               },
               defaultValue: 'filled',
               options: [
                 { label: { en: 'Filled (solid)', cs: 'Plné (solid)' }, value: 'filled' },
                 { label: { en: 'Outlined', cs: 'Ohraničené' }, value: 'outlined' },
                 { label: { en: 'Ghost (transparent)', cs: 'Průhledné' }, value: 'ghost' },
-                { label: { en: 'Gradient', cs: 'Přechodové' }, value: 'gradient' },
+                {
+                  label: {
+                    en: 'Gradient – stands out, use sparingly',
+                    cs: 'Přechodové – výrazné, používejte střídmě',
+                  },
+                  value: 'gradient',
+                },
                 {
                   label: { en: 'Pill (full rounded)', cs: 'Pill (plné zaoblení)' },
                   value: 'pill',
@@ -576,8 +709,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               ],
               admin: {
                 description: {
-                  en: 'Default visual style of primary action buttons.',
-                  cs: 'Výchozí vizuální styl primárních tlačítek.',
+                  en: 'The button for the main action, such as “Book now”.',
+                  cs: 'Tlačítko hlavní akce, třeba „Rezervovat“.',
                 },
                 width: '50%',
               },
@@ -587,7 +720,7 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'buttonSize',
               type: 'select',
               label: {
-                en: 'Button Size',
+                en: 'Button size',
                 cs: 'Velikost tlačítka',
               },
               defaultValue: 'medium',
@@ -599,8 +732,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               ],
               admin: {
                 description: {
-                  en: 'Default padding / font-size of buttons.',
-                  cs: 'Výchozí odsazení a velikost písma tlačítek.',
+                  en: 'How large buttons are.',
+                  cs: 'Jak velká jsou tlačítka.',
                 },
                 width: '50%',
               },
@@ -615,16 +748,22 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'cardStyle',
               type: 'select',
               label: {
-                en: 'Card Style',
-                cs: 'Styl karet',
+                en: 'Cards',
+                cs: 'Karty',
               },
               defaultValue: 'elevated',
               options: [
                 { label: { en: 'Elevated (shadow)', cs: 'Vyvýšené (stín)' }, value: 'elevated' },
                 { label: { en: 'Flat (no shadow)', cs: 'Ploché (bez stínu)' }, value: 'flat' },
                 { label: { en: 'Bordered', cs: 'S okrajem' }, value: 'bordered' },
-                { label: { en: 'Glass', cs: 'Skleněné' }, value: 'glass' },
-                { label: { en: 'Neumorphic', cs: 'Neumorfní' }, value: 'neumorphic' },
+                {
+                  label: { en: 'Glass – only over a photo', cs: 'Skleněné – jen nad fotkou' },
+                  value: 'glass',
+                },
+                {
+                  label: { en: 'Soft relief – low contrast', cs: 'Měkký reliéf – nízký kontrast' },
+                  value: 'neumorphic',
+                },
                 {
                   label: { en: 'Gradient border', cs: 'Přechodový okraj' },
                   value: 'gradient-border',
@@ -632,8 +771,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               ],
               admin: {
                 description: {
-                  en: 'Default card/panel visual style across the website.',
-                  cs: 'Výchozí vizuální styl karet a panelů na webu.',
+                  en: 'Boxes that hold a service, an article or a product.',
+                  cs: 'Rámečky se službou, článkem nebo produktem.',
                 },
                 width: '50%',
               },
@@ -643,20 +782,29 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'cardHoverEffect',
               type: 'select',
               label: {
-                en: 'Card Hover Effect',
+                en: 'Card on hover',
                 cs: 'Efekt při najetí na kartu',
               },
               defaultValue: 'lift',
               options: [
                 { label: { en: 'None', cs: 'Žádný' }, value: 'none' },
                 {
-                  label: { en: 'Lift (translate up)', cs: 'Zvednutí (posun nahoru)' },
+                  label: { en: 'Lift', cs: 'Nadzvednutí' },
                   value: 'lift',
                 },
                 { label: { en: 'Scale up', cs: 'Zvětšení' }, value: 'scale' },
                 { label: { en: 'Shadow grow', cs: 'Větší stín' }, value: 'shadow' },
-                { label: { en: 'Border glow', cs: 'Zářící okraj' }, value: 'glow' },
-                { label: { en: 'Tilt 3D', cs: '3D náklon' }, value: 'tilt' },
+                {
+                  label: { en: 'Border glow (strong)', cs: 'Zářící okraj (výrazné)' },
+                  value: 'glow',
+                },
+                {
+                  label: {
+                    en: 'Tilt 3D (strong, distracts from text)',
+                    cs: '3D náklon (výrazné, ruší u textu)',
+                  },
+                  value: 'tilt',
+                },
               ],
               admin: {
                 width: '50%',
@@ -673,8 +821,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'navbarStyle',
               type: 'select',
               label: {
-                en: 'Navbar Style',
-                cs: 'Styl navigace',
+                en: 'Top bar',
+                cs: 'Horní lišta',
               },
               defaultValue: 'solid',
               options: [
@@ -695,8 +843,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               ],
               admin: {
                 description: {
-                  en: 'Navigation bar visual style.',
-                  cs: 'Vizuální styl navigační lišty.',
+                  en: 'The bar with your logo and menu at the top of every page.',
+                  cs: 'Lišta s logem a nabídkou nahoře na každé stránce.',
                 },
                 width: '50%',
               },
@@ -706,8 +854,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'footerStyle',
               type: 'select',
               label: {
-                en: 'Footer Style',
-                cs: 'Styl patičky',
+                en: 'Footer',
+                cs: 'Patička',
               },
               defaultValue: 'standard',
               options: [
@@ -722,8 +870,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               ],
               admin: {
                 description: {
-                  en: 'Footer visual style.',
-                  cs: 'Vizuální styl patičky.',
+                  en: 'The bottom of every page: contact, links, legal.',
+                  cs: 'Spodek každé stránky: kontakt, odkazy, právní údaje.',
                 },
                 width: '50%',
               },
@@ -738,8 +886,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'imageStyle',
               type: 'select',
               label: {
-                en: 'Image Style',
-                cs: 'Styl obrázků',
+                en: 'Images',
+                cs: 'Obrázky',
               },
               defaultValue: 'default',
               options: [
@@ -764,8 +912,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'linkStyle',
               type: 'select',
               label: {
-                en: 'Link Style',
-                cs: 'Styl odkazů',
+                en: 'Links',
+                cs: 'Odkazy',
               },
               defaultValue: 'underline-hover',
               options: [
@@ -783,8 +931,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               ],
               admin: {
                 description: {
-                  en: 'How links inside text look.',
-                  cs: 'Jak vypadají odkazy v textu.',
+                  en: 'How links inside text look. Without an underline a link must differ from the text by more than colour, or colour-blind readers miss it (WCAG 1.4.1).',
+                  cs: 'Jak vypadají odkazy v textu. Bez podtržení se odkaz musí od textu lišit víc než barvou, jinak ho barvoslepí čtenáři přehlédnou (WCAG 1.4.1).',
                 },
                 width: '50%',
               },
@@ -799,14 +947,14 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'enableScrollReveal',
               type: 'checkbox',
               label: {
-                en: 'Scroll reveal animations',
-                cs: 'Animace při scrollování',
+                en: 'Fade in while scrolling',
+                cs: 'Postupné objevování při posouvání',
               },
               defaultValue: true,
               admin: {
                 description: {
-                  en: 'Reveal elements as they enter the viewport.',
-                  cs: 'Odhalovat prvky při vstupu do viewportu.',
+                  en: 'Sections fade in as the visitor reaches them. Never for visitors who ask their device for less motion.',
+                  cs: 'Sekce se objeví, když k nim návštěvník doroluje. Nikdy u těch, kdo si v zařízení vyžádali méně pohybu.',
                 },
                 width: '50%',
               },
@@ -815,8 +963,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
               name: 'enableHoverAnimations',
               type: 'checkbox',
               label: {
-                en: 'Hover micro-animations',
-                cs: 'Hover mikro-animace',
+                en: 'Hover animations',
+                cs: 'Animace při najetí myší',
               },
               defaultValue: true,
               admin: {
@@ -926,6 +1074,22 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         },
       },
       {
+        // Not stored: it answers one save. See checkNewContrastFailures.
+        name: CONTRAST_ACK_FIELD,
+        type: 'checkbox',
+        virtual: true,
+        label: {
+          en: 'Save even though some text is hard to read',
+          cs: 'Uložit, i když je některý text špatně čitelný',
+        },
+        admin: {
+          description: {
+            en: 'Only needed when this save would make text harder to read than it was. The contrast check above shows which pairs and offers a fix.',
+            cs: 'Potřeba jen tehdy, když by toto uložení zhoršilo čitelnost textu. Kontrola kontrastu výše ukáže které dvojice a nabídne opravu.',
+          },
+        },
+      },
+      {
         name: 'themeExport',
         type: 'ui',
         admin: {
@@ -1001,8 +1165,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
           name: 'animationLevel',
           type: 'select',
           label: {
-            en: 'Animation Level',
-            cs: 'Úroveň animací',
+            en: 'Motion',
+            cs: 'Pohyb',
           },
           defaultValue: 'medium',
           options: [
@@ -1013,8 +1177,8 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
           ],
           admin: {
             description: {
-              en: 'Control website animations and transitions',
-              cs: 'Kontrola animací a přechodů na webu',
+              en: 'How much the site moves. Visitors who ask their device for less motion always get none.',
+              cs: 'Kolik se toho na webu hýbe. Kdo si v zařízení vyžádá méně pohybu, nedostane žádný.',
             },
             width: '50%',
           },
@@ -1103,6 +1267,7 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
           className: 'tm-appearance',
           hideGutter: true,
         },
+        hooks: { beforeValidate: [checkNewContrastFailures] },
         fields: [previewField, { type: 'tabs', tabs }],
       },
     ],

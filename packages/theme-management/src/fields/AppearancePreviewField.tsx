@@ -1,8 +1,8 @@
 'use client'
 
-import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import {
   ExternalLink,
+  Eye,
   Monitor,
   Moon,
   Smartphone,
@@ -12,17 +12,20 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
+import { resolveTypographyPreview } from '../components/typographyPreviewUtils.js'
 import {
   DEFAULT_DEVICE_PREVIEW_ID,
   DEVICE_PREVIEWS,
   getDevicePreview,
   type DevicePreviewId,
 } from '../constants/devicePreviews.js'
-import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
-import { resolveTypographyPreview } from '../components/typographyPreviewUtils.js'
 import { useNativeLivePreview } from '../hooks/useNativeLivePreview.js'
 import { useThemeFonts } from '../hooks/useThemeFonts.js'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
+import { useThemeLanguage, useThemeTranslations } from '../hooks/useThemeTranslations.js'
 import { borderRadiusPresets } from '../providers/Theme/themeConfig.js'
+import { customFontFaceCSS, resolveCustomFonts } from '../utils/customFonts.js'
+import { TYPE_SCALE_RATIOS, type TypeScaleName } from '../utils/designScale.js'
 
 const DEVICE_ICONS: Record<DevicePreviewId, LucideIcon> = {
   mobile: Smartphone,
@@ -107,7 +110,12 @@ interface Choices {
   space: number
 }
 
-const SPACING_SCALE: Record<string, number> = { compact: 0.75, medium: 1, comfortable: 1.5, spacious: 1.5 }
+const SPACING_SCALE: Record<string, number> = {
+  compact: 0.75,
+  medium: 1,
+  comfortable: 1.5,
+  spacious: 1.5,
+}
 const px = (value: number, c: Choices) => `${Math.round(value * c.space)}px`
 
 function cardSurface(c: Choices, p: Palette, radius: string): React.CSSProperties {
@@ -164,7 +172,11 @@ function cardSurface(c: Choices, p: Palette, radius: string): React.CSSPropertie
         boxShadow: '4px 4px 0 rgba(0,0,0,0.22), 0 8px 20px rgba(0,0,0,0.08)',
       }
     case 'elevated':
-      return { ...base, border: 'none', boxShadow: SHADOW_MAP[c.shadowIntensity] ?? SHADOW_MAP.medium }
+      return {
+        ...base,
+        border: 'none',
+        boxShadow: SHADOW_MAP[c.shadowIntensity] ?? SHADOW_MAP.medium,
+      }
     case 'flat':
     default:
       return { ...base, boxShadow: 'none' }
@@ -184,7 +196,12 @@ function buttonStyle(c: Choices, p: Palette, radius: string): React.CSSPropertie
   }
   switch (c.buttonVariant) {
     case 'outlined':
-      return { ...base, background: 'transparent', color: p.primary, border: `1.5px solid ${p.primary}` }
+      return {
+        ...base,
+        background: 'transparent',
+        color: p.primary,
+        border: `1.5px solid ${p.primary}`,
+      }
     case 'ghost':
       return { ...base, background: 'transparent', color: p.primary }
     case 'gradient':
@@ -278,10 +295,35 @@ export default function AppearancePreviewField() {
   const site = translations.preview
   const [mode, setMode] = useState<Mode>('light')
   const [device, setDevice] = useState<DevicePreviewId>(DEFAULT_DEVICE_PREVIEW_ID)
+  const [vision, setVision] = useState<VisionMode>('normal')
+  const visionId = useId()
   const uid = useId().replace(/[:]/g, '')
   const nativePreview = useNativeLivePreview()
 
   const activeDevice = getDevicePreview(device)
+
+  // Heading size follows the chosen type scale (desktop size of an h2).
+  const scaleName = formFields?.['themeConfiguration.typography.typeScale']?.value as
+    | string
+    | undefined
+  const scaleRatio =
+    scaleName && scaleName !== 'preset'
+      ? (TYPE_SCALE_RATIOS[scaleName as TypeScaleName] ?? null)
+      : null
+  const previewHeadingSize = scaleRatio ? `${Math.round(16 * scaleRatio ** 3)}px` : '24px'
+  const textWrapOn = formFields?.['themeConfiguration.typography.textWrap']?.value === true
+
+  // Uploaded fonts (saved rows carry their URL), so a custom stack renders here too.
+  const customFontsCSS = useMemo(() => {
+    const rows: Record<string, Record<string, unknown>> = {}
+    for (const [key, field] of Object.entries(formFields ?? {})) {
+      const m = key.match(
+        /^themeConfiguration\.typography\.customFonts\.(\d+)\.(family|url|weight|style)$/,
+      )
+      if (m) (rows[m[1]] ??= {})[m[2]] = (field as { value?: unknown })?.value
+    }
+    return customFontFaceCSS(resolveCustomFonts(Object.values(rows)))
+  }, [formFields])
 
   // Fonts follow the Typography section (or the theme preset when set to "Use theme preset"),
   // so this single preview shows colours, type and component styles together.
@@ -469,8 +511,16 @@ export default function AppearancePreviewField() {
               borderImage: `linear-gradient(135deg, ${palette.gradientFrom}, ${palette.gradientVia}, ${palette.gradientTo}) 1`,
             }
           : choices.footerStyle === 'minimal'
-            ? { background: 'transparent', color: palette.mutedForeground, borderTop: `1px solid ${palette.border}` }
-            : { background: palette.muted, color: palette.mutedForeground, borderTop: `1px solid ${palette.border}` }
+            ? {
+                background: 'transparent',
+                color: palette.mutedForeground,
+                borderTop: `1px solid ${palette.border}`,
+              }
+            : {
+                background: palette.muted,
+                color: palette.mutedForeground,
+                borderTop: `1px solid ${palette.border}`,
+              }
 
   // With Payload's native Live Preview the real site is the preview: no mock.
   if (nativePreview.isEnabled) {
@@ -484,7 +534,11 @@ export default function AppearancePreviewField() {
           </span>
           <span className="tm-native-preview-hint__body">{t.nativeBody}</span>
         </div>
-        <button type="button" className="tm-native-preview-hint__action" onClick={nativePreview.open}>
+        <button
+          type="button"
+          className="tm-native-preview-hint__action"
+          onClick={nativePreview.open}
+        >
           <ExternalLink size={14} aria-hidden />
           {t.nativeOpen}
         </button>
@@ -497,214 +551,316 @@ export default function AppearancePreviewField() {
     // its inner panel is sticky so the preview stays in view while editing.
     <div className={`tm-live-preview-slot ${uid}`}>
       <div className="tm-live-preview">
-      <style dangerouslySetInnerHTML={{ __html: previewCSS }} />
+        <style dangerouslySetInnerHTML={{ __html: previewCSS }} />
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: '8px',
-          gap: '8px',
-          flexWrap: 'wrap',
-        }}
-      >
-        <div>
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              fontSize: '13px',
-              fontWeight: 600,
-              color: 'var(--theme-elevation-800)',
-            }}
-          >
-            <Sparkles size={14} aria-hidden />
-            {t.title}
-          </div>
-          <div style={{ fontSize: '12px', color: 'var(--theme-elevation-600)' }}>{t.subtitle}</div>
-        </div>
-        <div style={{ display: 'inline-flex', gap: '8px', flexWrap: 'wrap' }}>
-          {/* Device / viewport switcher */}
-          <div
-            role="group"
-            aria-label={t.viewport}
-            style={{ display: 'inline-flex', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--theme-elevation-200)' }}
-          >
-            {DEVICE_PREVIEWS.map((d) => {
-              const Icon = DEVICE_ICONS[d.id]
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  aria-pressed={device === d.id}
-                  onClick={() => setDevice(d.id)}
-                  title={`${lang === 'cs' ? d.labelCs : d.label} — ${d.width}×${d.height}`}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    minHeight: '28px',
-                    padding: '5px 10px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    border: 'none',
-                    background: device === d.id ? 'var(--theme-elevation-800)' : 'transparent',
-                    color: device === d.id ? 'var(--theme-elevation-0)' : 'var(--theme-elevation-600)',
-                  }}
-                >
-                  <Icon size={13} aria-hidden />
-                  {lang === 'cs' ? d.labelCs : d.label}
-                </button>
-              )
-            })}
-          </div>
-          {/* Light / dark switcher */}
-          <div
-            role="group"
-            aria-label={`${t.light} / ${t.dark}`}
-            style={{ display: 'inline-flex', borderRadius: '8px', overflow: 'hidden', border: '1px solid var(--theme-elevation-200)' }}
-          >
-            {(['light', 'dark'] as Mode[]).map((m) => {
-              const Icon = m === 'light' ? Sun : Moon
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={mode === m}
-                  onClick={() => setMode(m)}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '5px',
-                    minHeight: '28px',
-                    padding: '5px 12px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    border: 'none',
-                    background: mode === m ? 'var(--theme-elevation-800)' : 'transparent',
-                    color: mode === m ? 'var(--theme-elevation-0)' : 'var(--theme-elevation-600)',
-                  }}
-                >
-                  <Icon size={13} aria-hidden />
-                  {m === 'light' ? t.light : t.dark}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Viewport wrapper — constrains the frame to the active device width */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'center',
-          background: 'var(--theme-elevation-50)',
-          borderRadius: '14px',
-          padding: device === 'desktop' ? '0' : '16px',
-        }}
-      >
-      {/* Browser-like frame. It is a picture of the site, so it is inert: its
-          sample buttons and links must not become dead tab stops. */}
-      <div
-        ref={(el) => el?.setAttribute('inert', '')}
-        style={{
-          width: '100%',
-          maxWidth: device === 'desktop' ? '100%' : `${activeDevice.width}px`,
-          borderRadius: '14px',
-          overflow: 'hidden',
-          border: '1px solid var(--theme-elevation-200)',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.10)',
-          background: palette.background,
-          color: palette.foreground,
-          fontFamily: typography.bodyFont,
-          lineHeight: typography.lineHeight,
-        }}
-      >
-        <nav style={nav}>
-          <span style={{ fontWeight: 700, fontSize: '13px' }}>{site.siteTitle}</span>
-          <span style={{ display: 'flex', gap: '14px', fontSize: '12px', opacity: 0.85 }}>
-            <span>{site.nav.home}</span>
-            <span>{site.nav.about}</span>
-            <span style={{ ...linkStyle(choices, palette) }}>{site.nav.services}</span>
-          </span>
-        </nav>
-
-        <div style={{ padding: px(20, choices), display: 'grid', gap: px(14, choices) }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: '8px',
+            gap: '8px',
+            flexWrap: 'wrap',
+          }}
+        >
           <div>
-            <div style={{ ...headingStyle, fontSize: '24px' }}>{t.heading}</div>
-            <p
+            <div
               style={{
-                margin: `${px(6, choices)} 0 0`,
-                fontSize: `calc(${typography.baseFontSize} * 0.8125)`,
-                lineHeight: typography.lineHeight,
-                color: palette.mutedForeground,
-                maxWidth: '60ch',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '13px',
+                fontWeight: 600,
+                color: 'var(--theme-elevation-800)',
               }}
             >
-              {t.body}
-              <a style={linkStyle(choices, palette)}>{t.link}</a>.
-            </p>
+              <Sparkles size={14} aria-hidden />
+              {t.title}
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--theme-elevation-600)' }}>
+              {t.subtitle}
+            </div>
           </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: device === 'mobile' ? '1fr' : 'minmax(0, 3fr) minmax(0, 2fr)',
-              gap: px(12, choices),
-              alignItems: 'start',
-            }}
-          >
-            <div className="tm-prev-card" style={card}>
-              <div style={{ ...headingStyle, fontSize: '15px', marginBottom: px(6, choices) }}>
-                {t.cardTitle}
-              </div>
-              <p
+          <div style={{ display: 'inline-flex', gap: '8px', flexWrap: 'wrap' }}>
+            {/* Device / viewport switcher */}
+            <div
+              role="group"
+              aria-label={t.viewport}
+              style={{
+                display: 'inline-flex',
+                borderRadius: '8px',
+                overflow: 'hidden',
+                border: '1px solid var(--theme-elevation-200)',
+              }}
+            >
+              {DEVICE_PREVIEWS.map((d) => {
+                const Icon = DEVICE_ICONS[d.id]
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    aria-pressed={device === d.id}
+                    onClick={() => setDevice(d.id)}
+                    title={`${lang === 'cs' ? d.labelCs : d.label} — ${d.width}×${d.height}`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      minHeight: '28px',
+                      padding: '5px 10px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: device === d.id ? 'var(--theme-elevation-800)' : 'transparent',
+                      color:
+                        device === d.id ? 'var(--theme-elevation-0)' : 'var(--theme-elevation-600)',
+                    }}
+                  >
+                    <Icon size={13} aria-hidden />
+                    {lang === 'cs' ? d.labelCs : d.label}
+                  </button>
+                )
+              })}
+            </div>
+            {/* Light / dark switcher */}
+            <div
+              role="group"
+              aria-label={`${t.light} / ${t.dark}`}
+              style={{
+                display: 'inline-flex',
+                borderRadius: '8px',
+                overflow: 'hidden',
+                border: '1px solid var(--theme-elevation-200)',
+              }}
+            >
+              {(['light', 'dark'] as Mode[]).map((m) => {
+                const Icon = m === 'light' ? Sun : Moon
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={mode === m}
+                    onClick={() => setMode(m)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      minHeight: '28px',
+                      padding: '5px 12px',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: mode === m ? 'var(--theme-elevation-800)' : 'transparent',
+                      color: mode === m ? 'var(--theme-elevation-0)' : 'var(--theme-elevation-600)',
+                    }}
+                  >
+                    <Icon size={13} aria-hidden />
+                    {m === 'light' ? t.light : t.dark}
+                  </button>
+                )
+              })}
+            </div>
+            {/* Colour-vision simulation: a palette that relies on red vs green
+              alone fails one man in twelve. */}
+            <label
+              htmlFor={visionId}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontSize: '12px',
+                color: 'var(--theme-elevation-700)',
+              }}
+            >
+              <Eye size={13} aria-hidden />
+              <span>{t.vision}</span>
+              <select
+                id={visionId}
+                value={vision}
+                onChange={(e) => setVision(e.target.value as VisionMode)}
                 style={{
-                  margin: `0 0 ${px(12, choices)}`,
-                  fontSize: `calc(${typography.baseFontSize} * 0.75)`,
-                  lineHeight: typography.lineHeight,
-                  color: palette.cardForeground,
-                  opacity: 0.8,
+                  minHeight: '28px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--theme-elevation-200)',
+                  background: 'var(--theme-elevation-0)',
+                  color: 'var(--theme-elevation-800)',
+                  fontSize: '12px',
+                  padding: '2px 6px',
                 }}
               >
-                {t.cardBody}
-              </p>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button type="button" className="tm-prev-btn" style={btn}>
-                  {t.primary}
-                </button>
-                <button
-                  type="button"
-                  style={{
-                    ...(BUTTON_SIZE_MAP[choices.buttonSize] ?? BUTTON_SIZE_MAP.medium),
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    borderRadius: choices.buttonVariant === 'pill' ? '9999px' : radius,
-                    background: palette.secondary,
-                    color: palette.secondaryForeground,
-                    border: 'none',
-                  }}
-                >
-                  {t.secondary}
-                </button>
-              </div>
-            </div>
-            <div aria-hidden style={imageCss} />
+                <option value="normal">{t.visionNormal}</option>
+                <option value="deuteranopia">{t.visionDeuteranopia}</option>
+                <option value="protanopia">{t.visionProtanopia}</option>
+                <option value="tritanopia">{t.visionTritanopia}</option>
+                <option value="achromatopsia">{t.visionAchromatopsia}</option>
+              </select>
+            </label>
           </div>
         </div>
 
-        <div style={{ padding: `${px(12, choices)} ${px(16, choices)}`, fontSize: '11px', ...footerStyleCss }}>
-          © {new Date().getFullYear()} {site.siteTitle} — {t.footer}
+        {/* Viewport wrapper — constrains the frame to the active device width */}
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            background: 'var(--theme-elevation-50)',
+            borderRadius: '14px',
+            padding: device === 'desktop' ? '0' : '16px',
+          }}
+        >
+          {/* Browser-like frame. It is a picture of the site, so it is inert: its
+          sample buttons and links must not become dead tab stops. */}
+          <div
+            ref={(el) => el?.setAttribute('inert', '')}
+            style={{
+              width: '100%',
+              maxWidth: device === 'desktop' ? '100%' : `${activeDevice.width}px`,
+              borderRadius: '14px',
+              overflow: 'hidden',
+              border: '1px solid var(--theme-elevation-200)',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.10)',
+              background: palette.background,
+              color: palette.foreground,
+              fontFamily: typography.bodyFont,
+              lineHeight: typography.lineHeight,
+              filter: vision === 'normal' ? undefined : `url(#${visionFilterId(visionId, vision)})`,
+            }}
+          >
+            <VisionFilters idBase={visionId} />
+            {customFontsCSS ? <style>{customFontsCSS}</style> : null}
+            <nav style={nav}>
+              <span style={{ fontWeight: 700, fontSize: '13px' }}>{site.siteTitle}</span>
+              <span style={{ display: 'flex', gap: '14px', fontSize: '12px', opacity: 0.85 }}>
+                <span>{site.nav.home}</span>
+                <span>{site.nav.about}</span>
+                <span style={{ ...linkStyle(choices, palette) }}>{site.nav.services}</span>
+              </span>
+            </nav>
+
+            <div style={{ padding: px(20, choices), display: 'grid', gap: px(14, choices) }}>
+              <div>
+                <div
+                  style={{
+                    ...headingStyle,
+                    fontSize: previewHeadingSize,
+                    textWrap: textWrapOn ? 'balance' : undefined,
+                  }}
+                >
+                  {t.heading}
+                </div>
+                <p
+                  style={{
+                    margin: `${px(6, choices)} 0 0`,
+                    fontSize: `calc(${typography.baseFontSize} * 0.8125)`,
+                    lineHeight: typography.lineHeight,
+                    color: palette.mutedForeground,
+                    maxWidth: '60ch',
+                  }}
+                >
+                  {t.body}
+                  <a style={linkStyle(choices, palette)}>{t.link}</a>.
+                </p>
+              </div>
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns:
+                    device === 'mobile' ? '1fr' : 'minmax(0, 3fr) minmax(0, 2fr)',
+                  gap: px(12, choices),
+                  alignItems: 'start',
+                }}
+              >
+                <div className="tm-prev-card" style={card}>
+                  <div style={{ ...headingStyle, fontSize: '15px', marginBottom: px(6, choices) }}>
+                    {t.cardTitle}
+                  </div>
+                  <p
+                    style={{
+                      margin: `0 0 ${px(12, choices)}`,
+                      fontSize: `calc(${typography.baseFontSize} * 0.75)`,
+                      lineHeight: typography.lineHeight,
+                      color: palette.cardForeground,
+                      opacity: 0.8,
+                    }}
+                  >
+                    {t.cardBody}
+                  </p>
+                  <div
+                    style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}
+                  >
+                    <button type="button" className="tm-prev-btn" style={btn}>
+                      {t.primary}
+                    </button>
+                    <button
+                      type="button"
+                      style={{
+                        ...(BUTTON_SIZE_MAP[choices.buttonSize] ?? BUTTON_SIZE_MAP.medium),
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        borderRadius: choices.buttonVariant === 'pill' ? '9999px' : radius,
+                        background: palette.secondary,
+                        color: palette.secondaryForeground,
+                        border: 'none',
+                      }}
+                    >
+                      {t.secondary}
+                    </button>
+                  </div>
+                </div>
+                <div aria-hidden style={imageCss} />
+              </div>
+            </div>
+
+            <div
+              style={{
+                padding: `${px(12, choices)} ${px(16, choices)}`,
+                fontSize: '11px',
+                ...footerStyleCss,
+              }}
+            >
+              © {new Date().getFullYear()} {site.siteTitle} — {t.footer}
+            </div>
+          </div>
         </div>
       </div>
-      </div>
-
-      </div>
     </div>
+  )
+}
+
+type VisionMode = 'normal' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
+
+const visionFilterId = (base: string, mode: VisionMode) =>
+  `${base.replace(/[^a-zA-Z0-9_-]/g, '')}-${mode}`
+
+/**
+ * Colour-vision deficiency matrices (Machado, Oliveira & Fernandes 2009,
+ * severity 1.0, applied in linear RGB) and a luminance-only matrix.
+ */
+const VISION_MATRICES: Record<Exclude<VisionMode, 'normal'>, string> = {
+  protanopia: '0.152 1.053 -0.205 0 0  0.115 0.786 0.099 0 0  -0.004 -0.048 1.052 0 0  0 0 0 1 0',
+  deuteranopia: '0.367 0.861 -0.228 0 0  0.280 0.673 0.047 0 0  -0.012 0.043 0.969 0 0  0 0 0 1 0',
+  tritanopia: '1.256 -0.077 -0.179 0 0  -0.078 0.931 0.148 0 0  0.005 0.691 0.304 0 0  0 0 0 1 0',
+  achromatopsia:
+    '0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0',
+}
+
+function VisionFilters({ idBase }: { idBase: string }) {
+  return (
+    <svg aria-hidden width="0" height="0" style={{ position: 'absolute' }}>
+      <defs>
+        {(Object.keys(VISION_MATRICES) as Array<keyof typeof VISION_MATRICES>).map((mode) => (
+          <filter
+            key={mode}
+            id={visionFilterId(idBase, mode)}
+            colorInterpolationFilters="linearRGB"
+          >
+            <feColorMatrix type="matrix" values={VISION_MATRICES[mode]} />
+          </filter>
+        ))}
+      </defs>
+    </svg>
   )
 }

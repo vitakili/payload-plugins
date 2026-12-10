@@ -1,7 +1,7 @@
 {
   "name": "@kilivi/payloadcms-localized-slugs",
   "version": "1.1.7",
-  "description": "Localized slugs plugin for Payload CMS v3 with multi-locale support",
+  "description": "Localized slugs and full paths for Payload CMS v3: generated per locale, nested, unique, mirrored for language switchers, hreflang and sitemaps",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.d.ts",
@@ -10,6 +10,11 @@
       "import": "./src/index.ts",
       "types": "./src/index.d.ts",
       "default": "./src/index.ts"
+    },
+    "./server": {
+      "import": "./src/server.ts",
+      "types": "./src/server.ts",
+      "default": "./src/server.ts"
     },
     "./client": {
       "import": "./src/exports/client/index.ts",
@@ -37,13 +42,19 @@
       "default": "./src/utils/*.ts"
     },
     "./providers/*": {
-      "import": "./src/providers/*.ts",
-      "types": "./src/providers/*.d.ts",
-      "default": "./src/providers/*.ts"
+      "import": "./src/providers/*.tsx",
+      "types": "./src/providers/*.tsx",
+      "default": "./src/providers/*.tsx"
+    },
+    "./providers": {
+      "import": "./src/providers/index.tsx",
+      "types": "./src/providers/index.tsx",
+      "default": "./src/providers/index.tsx"
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "src"
   ],
   "scripts": {
     "build": "pnpm copyfiles && pnpm build:types && pnpm build:swc",
@@ -86,10 +97,15 @@
     "payload": "^3.0.0"
   },
   "devDependencies": {
+    "@payloadcms/db-mongodb": "3.68.5",
+    "@payloadcms/db-sqlite": "3.68.5",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.0",
     "@types/node": "^22.0.0",
+    "graphql": "^16.8.1",
     "jsdom": "^27.0.1",
+    "mongodb-memory-server": "10.2.3",
+    "payload": "3.68.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.6.0",
@@ -101,6 +117,11 @@
         "import": "./dist/index.js",
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./server": {
+        "import": "./dist/server.js",
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
       },
       "./client": {
         "import": "./dist/exports/client/index.js",
@@ -131,6 +152,11 @@
         "import": "./dist/providers/*.js",
         "types": "./dist/providers/*.d.ts",
         "default": "./dist/providers/*.js"
+      },
+      "./providers": {
+        "import": "./dist/providers/index.js",
+        "types": "./dist/providers/index.d.ts",
+        "default": "./dist/providers/index.js"
       }
     },
     "main": "./dist/index.js",

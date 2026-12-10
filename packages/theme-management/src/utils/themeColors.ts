@@ -1,3 +1,4 @@
+import { deriveColorTokens } from './colorTokens.js'
 import { cssStringContent, isSafeCssValue } from './cssSafety.js'
 
 interface ColorMode {
@@ -23,6 +24,17 @@ interface ColorMode {
   gradientFrom?: string | null
   gradientVia?: string | null
   gradientTo?: string | null
+  success?: string | null
+  successForeground?: string | null
+  warning?: string | null
+  warningForeground?: string | null
+  info?: string | null
+  infoForeground?: string | null
+  chart1?: string | null
+  chart2?: string | null
+  chart3?: string | null
+  chart4?: string | null
+  chart5?: string | null
 }
 
 export interface ThemeColors {
@@ -57,6 +69,17 @@ const COLOR_VARIABLE_MAP: Array<{ key: keyof ColorMode; variable: string }> = [
   { key: 'gradientFrom', variable: '--gradient-from' },
   { key: 'gradientVia', variable: '--gradient-via' },
   { key: 'gradientTo', variable: '--gradient-to' },
+  { key: 'success', variable: '--success' },
+  { key: 'successForeground', variable: '--success-foreground' },
+  { key: 'warning', variable: '--warning' },
+  { key: 'warningForeground', variable: '--warning-foreground' },
+  { key: 'info', variable: '--info' },
+  { key: 'infoForeground', variable: '--info-foreground' },
+  { key: 'chart1', variable: '--chart-1' },
+  { key: 'chart2', variable: '--chart-2' },
+  { key: 'chart3', variable: '--chart-3' },
+  { key: 'chart4', variable: '--chart-4' },
+  { key: 'chart5', variable: '--chart-5' },
 ]
 
 export function hexToHsl(hex: string): string {
@@ -123,6 +146,14 @@ export function generateColorModeCss(
 
   if (cssVariables.length === 0) return ''
 
+  // Status, chart and sidebar colours, tonal scales and the shadow tint,
+  // derived where the editor left them empty (see colorTokens.ts).
+  for (const [variable, value] of Object.entries(
+    deriveColorTokens(colors as Record<string, string | null | undefined>, isDark),
+  )) {
+    if (isSafeCssValue(value)) cssVariables.push(`${variable}: ${normalizeToCssColor(value)};`)
+  }
+
   const selector = buildSelector(themeName, isDark)
   return `${selector} {
   ${cssVariables.join('\n  ')}
@@ -172,7 +203,8 @@ function normalizeColor(value: string | null | undefined): string | null {
  * Convert any color value to a valid CSS color string.
  * - oklch(...), hsl(...), rgb(...), etc. → pass through as-is
  * - var(...) CSS variable references → pass through as-is
- * - Hex (#rgb, #rrggbb) → convert to hsl(H S% L%)
+ * - Hex (#rgb, #rrggbb) → unchanged
+ * - Bare `H S% L%` → hsl(H S% L%)
  */
 function normalizeToCssColor(value: string): string {
   // Already a complete CSS color function — pass through unchanged
@@ -183,6 +215,12 @@ function normalizeToCssColor(value: string): string {
   if (/^var\s*\(/i.test(value)) {
     return value
   }
-  // Hex color (#rgb or #rrggbb) — convert to hsl()
-  return `hsl(${hexToHsl(value)})`
+  // Hex is written as it was stored. It used to be converted to `hsl()` with
+  // whole-number channels, which moved an exact brand colour by a shade.
+  if (/^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)) {
+    return value.startsWith('#') ? value.toLowerCase() : `#${value.toLowerCase()}`
+  }
+  // A bare `H S% L%` triple (shadcn's storage format)
+  if (/^[\d.]+\s+[\d.]+%\s+[\d.]+%$/.test(value)) return `hsl(${value})`
+  return value
 }

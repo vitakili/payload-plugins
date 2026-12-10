@@ -5,6 +5,80 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - Unreleased (publish with a **major** bump)
+
+The plugin now does the whole job. Every app using 1.x wrote its own localized
+`slug` field, its own `fullPath` with the parent's path, its own uniqueness
+check, a resync script, and its own copies of the hreflang / sitemap / switcher
+path logic; none of that is needed any more.
+
+### 🐛 Fixed
+
+- **`generateFromTitle` flattened nested paths and ignored edited slugs.** It
+  wrote `/${slugify(title)}` into `localizedSlugs`, so a page at
+  `/pokoje/dvouluzkovy-pokoj` was mirrored as `/dvouluzkovy-pokoj` — and every
+  hreflang tag, sitemap entry and language-switcher link built from the map
+  pointed at a URL that does not exist. The map now always mirrors the stored
+  `slug` / `fullPath`.
+- **1 + N writes per save.** The hook called `payload.update` once per locale
+  for a field that is not localized, each call creating a version and running
+  every other `afterChange` hook of the app (revalidation, e-mails) again. It
+  now writes once, through the database adapter, and only when the map changed.
+- **Drafts were skipped**, so draft mode and live preview showed the previous
+  paths. Draft saves now update the latest version.
+- **Stale entries survived.** A locale with no slug left its old entry behind
+  (a group update merges). Every locale is written, `null` where empty.
+- Letters accent stripping cannot handle were dropped: `Łódź` → `odz`. They are
+  transliterated (`lodz`, `strasse`, `aero`). Everything else slugifies exactly
+  as before, so existing URLs do not move.
+- The `./providers/*` export pointed at `.ts` files that are `.tsx`.
+
+### ✨ Added
+
+- **`slug`, `slugFromTitle` and `fullPath` fields**, added to a collection that
+  does not define them: localized, generated per locale from the title,
+  editor-overridable, nested under the `parent` (nested-docs), unique among
+  siblings per locale and tenant, children re-saved when a path changes.
+  `createSlugFields()` for placing them yourself.
+- **`@kilivi/payloadcms-localized-slugs/server`**: `findByLocalizedPath`,
+  `getAlternateLanguages` (Next.js `alternates.languages`), `getLocalizedPaths`,
+  `localeSwitchHref`, `buildLocalizedHref`, `resyncLocalizedSlugs`.
+- `locales` defaults to the config's `localization.locales`.
+- Integration tests against a real Payload on SQLite and MongoDB (replica set).
+
+### 💥 Breaking
+
+- `generateFromTitle` no longer changes what `localizedSlugs` holds; it is the
+  default of the plugin's own "generate from title" checkbox. A collection with
+  its own slug field generates slugs with its own hooks, as before.
+- `localizedSlugs.<locale>.fullPath` is always normalised: leading slash, no
+  trailing slash, `/` for the home page. Previously it held whatever the field
+  stored (`o-nas`, `''`).
+- `generateLocalizedSlugs(page, fallback)` without `locales` no longer assumes
+  `['en', 'cs']`; pass the locales.
+- The hook no longer calls `payload.update`, so code that relied on a second
+  `afterChange` round with `context.skipLocalizedSlugHook` will not see one.
+  The flag is still honoured.
+- Removed the 1.x guide files (their content described 1.x behaviour); the
+  README covers 2.0.
+
+### Upgrading
+
+1. Bump the dependency. Collections with their own `slug` / `fullPath` keep
+   them; nothing else is required.
+2. Run `resyncLocalizedSlugs(payload, { collection, dryRun: true })` and then
+   without `dryRun`, once per collection, to fix maps written by 1.x (with
+   `generateFromTitle` they hold flat paths).
+3. Optionally delete your own slug / fullPath fields and their hooks to let the
+   plugin own them. The stored data has the same shape (localized text fields
+   named `slug` and `fullPath`), so no migration is needed — but the plugin
+   writes `fullPath` with a leading slash, and a home page as `/`.
+4. Replace hand-written hreflang / switcher / path-lookup code with the
+   `./server` and `./client` helpers.
+
+**Postgres / SQLite:** an added `slugFromTitle` (and `slug` / `fullPath` if the
+plugin adds them) needs a migration (`payload migrate:create`).
+
 ## [1.1.7] - 2026-09-08
 
 ### Reverted

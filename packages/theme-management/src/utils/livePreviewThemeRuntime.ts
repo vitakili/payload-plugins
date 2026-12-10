@@ -1,5 +1,6 @@
 import { buildThemeFontsHref, type ThemeFontLoading } from '../constants/themeFonts.js'
 import { getBorderRadiusConfig } from '../providers/Theme/themeConfig.js'
+import { customFontFaceCSS } from './customFonts.js'
 import { resolveThemeConfiguration } from './resolveThemeConfiguration.js'
 import { generateThemeColorsCss } from './themeColors.js'
 import { getThemeHtmlAttributes } from './themeHtmlAttributes.js'
@@ -119,7 +120,13 @@ export const buildLivePreviewThemeRuntime = (
       mode: fontLoading,
       exclude: selfHostedFonts,
     }),
-    css: [borderRadiusBlock, themeConfigurationCSS, colorModesCSS, customCSSBlock]
+    css: [
+      customFontFaceCSS(resolved.customFonts ?? []),
+      borderRadiusBlock,
+      themeConfigurationCSS,
+      colorModesCSS,
+      customCSSBlock,
+    ]
       .filter((block) => Boolean(block?.trim?.().length))
       .join('\n\n'),
   }

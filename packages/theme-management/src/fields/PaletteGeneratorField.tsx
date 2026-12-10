@@ -1,20 +1,21 @@
 'use client'
 
 import { useForm } from '@payloadcms/ui'
-import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import { ImageUp, Sparkles, Wand2 } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { HexColorInput, HexColorPicker } from 'react-colorful'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import {
   createBulkWriter,
   getAppearanceSession,
   useAppearanceSession,
 } from '../hooks/useAppearanceSession.js'
+import { useThemeFormFields } from '../hooks/useThemeFormFields.js'
 import { useThemeTranslations } from '../hooks/useThemeTranslations.js'
 import {
   extractDominantColors,
   generatePaletteFromColor,
   type GeneratedColorMode,
+  type NeutralTint,
 } from '../utils/generatePalette.js'
 
 /**
@@ -37,6 +38,8 @@ export default function PaletteGeneratorField() {
   const [swatches, setSwatches] = useState<string[]>([])
   const [open, setOpen] = useState(false)
   const [imageError, setImageError] = useState(false)
+  const [neutralTint, setNeutralTint] = useState<NeutralTint>('subtle')
+  const tintLabelId = useId()
   const seedTouchedRef = useRef(false)
 
   // Follow the form's primary colour (e.g. after a preset is applied) until the
@@ -57,7 +60,7 @@ export default function PaletteGeneratorField() {
 
   const applyPalette = useCallback(() => {
     if (getAppearanceSession().locks.colors) return
-    const palette = generatePaletteFromColor(seed)
+    const palette = generatePaletteFromColor(seed, { neutralTint })
     const writer = createBulkWriter(formFields, dispatchFields)
     ;(['lightMode', 'darkMode'] as const).forEach((mode) => {
       const colors = palette[mode]
@@ -69,28 +72,31 @@ export default function PaletteGeneratorField() {
     // would keep the Save button disabled after generating a palette.
     setModified(true)
     writer.commit('palette', `${appearanceT.generatedPalette} ${seed}`)
-  }, [seed, formFields, dispatchFields, setModified, appearanceT.generatedPalette])
+  }, [seed, neutralTint, formFields, dispatchFields, setModified, appearanceT.generatedPalette])
 
-  const handleFile = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (!file) return
-    setImageError(false)
-    const url = URL.createObjectURL(file)
-    const img = new Image()
-    img.onload = () => {
-      const colors = extractDominantColors(img, 6)
-      setSwatches(colors)
-      if (colors[0]) chooseSeed(colors[0])
-      URL.revokeObjectURL(url)
-    }
-    img.onerror = () => {
-      setImageError(true)
-      URL.revokeObjectURL(url)
-    }
-    img.src = url
-    // Allow re-selecting the same file after an error.
-    event.target.value = ''
-  }, [chooseSeed])
+  const handleFile = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0]
+      if (!file) return
+      setImageError(false)
+      const url = URL.createObjectURL(file)
+      const img = new Image()
+      img.onload = () => {
+        const colors = extractDominantColors(img, 6)
+        setSwatches(colors)
+        if (colors[0]) chooseSeed(colors[0])
+        URL.revokeObjectURL(url)
+      }
+      img.onerror = () => {
+        setImageError(true)
+        URL.revokeObjectURL(url)
+      }
+      img.src = url
+      // Allow re-selecting the same file after an error.
+      event.target.value = ''
+    },
+    [chooseSeed],
+  )
 
   return (
     <div
@@ -146,7 +152,13 @@ export default function PaletteGeneratorField() {
                 border: '1px solid rgba(0,0,0,0.1)',
               }}
             />
-            <span style={{ fontFamily: 'monospace', fontSize: '12px', color: 'var(--theme-elevation-700)' }}>
+            <span
+              style={{
+                fontFamily: 'monospace',
+                fontSize: '12px',
+                color: 'var(--theme-elevation-700)',
+              }}
+            >
               {seed}
             </span>
           </button>
@@ -168,6 +180,49 @@ export default function PaletteGeneratorField() {
               />
             </div>
           ) : null}
+        </div>
+
+        {/* Neutral tint */}
+        <div style={{ display: 'grid', gap: '6px' }}>
+          <span
+            id={tintLabelId}
+            style={{ fontSize: '12px', fontWeight: 600, color: 'var(--theme-elevation-700)' }}
+          >
+            {t.neutralTint}
+          </span>
+          <div
+            role="radiogroup"
+            aria-labelledby={tintLabelId}
+            style={{ display: 'grid', gap: '4px' }}
+          >
+            {(
+              [
+                ['none', t.neutralNone],
+                ['subtle', t.neutralSubtle],
+                ['brand', t.neutralBrand],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13px',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="radio"
+                  name={tintLabelId}
+                  value={value}
+                  checked={neutralTint === value}
+                  onChange={() => setNeutralTint(value)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
         </div>
 
         {/* Actions */}
@@ -226,13 +281,16 @@ export default function PaletteGeneratorField() {
             id={lockNoteId}
             style={{ fontSize: '12px', color: 'var(--theme-elevation-600)', maxWidth: '200px' }}
           >
-            {colorsLocked ? appearanceT.colorsLocked : t.hint}
+            {colorsLocked ? appearanceT.colorsLocked : `${t.hint} ${t.keepsBrand}`}
           </div>
         </div>
       </div>
 
       {imageError ? (
-        <div role="alert" style={{ marginTop: '12px', fontSize: '12px', color: 'var(--theme-error-600)' }}>
+        <div
+          role="alert"
+          style={{ marginTop: '12px', fontSize: '12px', color: 'var(--theme-error-600)' }}
+        >
           {t.imageError}
         </div>
       ) : null}
@@ -240,7 +298,9 @@ export default function PaletteGeneratorField() {
       {/* Extracted swatches */}
       {swatches.length > 0 ? (
         <div style={{ marginTop: '12px' }}>
-          <div style={{ fontSize: '12px', color: 'var(--theme-elevation-600)', marginBottom: '6px' }}>
+          <div
+            style={{ fontSize: '12px', color: 'var(--theme-elevation-600)', marginBottom: '6px' }}
+          >
             {t.pick}
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>

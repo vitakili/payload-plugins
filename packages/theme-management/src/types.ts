@@ -82,6 +82,12 @@ export interface ThemeManagementCacheRevalidationOptions {
 export interface ThemeManagementPluginOptions {
   /** Whether the plugin should register itself */
   enabled?: boolean
+  /**
+   * Let editors upload their own font files (a licensed brand face) into this
+   * upload collection, e.g. `{ collection: 'media' }`. Off by default.
+   * Postgres/SQLite: adds a `customFonts` table, so create a migration.
+   */
+  fontUploads?: { collection: string }
   /** Collection slug that stores site-level settings (default: `site-settings`) */
   targetCollection?: string
   /** Create a standalone collection instead of adding as a tab (default: false) */

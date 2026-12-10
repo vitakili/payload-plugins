@@ -1,6 +1,7 @@
 import type { ThemeTypographyPreset } from '../presets.js'
 import { borderRadiusPresets } from '../providers/Theme/themeConfig.js'
 import { cssStringContent } from './cssSafety.js'
+import { designBaseRules, designTokens } from './designScale.js'
 import type { ResolvedThemeConfiguration } from './resolveThemeConfiguration.js'
 
 type ThemeConfiguration = Omit<ResolvedThemeConfiguration, 'typography'> & {
@@ -38,10 +39,12 @@ export function generateThemeCSS(config: ThemeConfiguration): string {
   applyTypographyRules(cssRules, config)
   applyVisualEffectsCSSVars(cssRules, config)
   applyComponentStyleCSSVars(cssRules, config)
+  applyDesignTokens(cssRules, config)
   cssRules.push('}')
 
   // ── Element-level effect rules (outside :root) ──────────────────────────
   applyTypographyBaseRules(cssRules, config)
+  applyDesignBaseRules(cssRules, config)
   applyEffectElementRules(cssRules, config)
 
   // ── Color mode overrides ────────────────────────────────────────────────
@@ -54,6 +57,22 @@ export function generateThemeCSS(config: ThemeConfiguration): string {
   appendCustomCSS(cssRules, customization)
 
   return cssRules.join('\n')
+}
+
+/** Type and space scales, elevation and motion tokens (see designScale.ts). */
+function applyDesignTokens(rules: string[], config: ThemeConfiguration): void {
+  for (const [name, value] of Object.entries(designTokens(config.designSystem ?? {}))) {
+    rules.push(`  ${name}: ${value};`)
+  }
+}
+
+/** Element rules only for what the editor explicitly chose. */
+function applyDesignBaseRules(rules: string[], config: ThemeConfiguration): void {
+  const base = designBaseRules(config.designSystem ?? {})
+  if (!base.length) return
+  rules.push('')
+  rules.push('/* ── Type system (zero specificity — site CSS always wins) ── */')
+  rules.push(...base)
 }
 
 /**

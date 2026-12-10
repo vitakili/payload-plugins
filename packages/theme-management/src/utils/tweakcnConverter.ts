@@ -5,6 +5,7 @@
 import type { ExtendedThemePreset } from '../extended-presets.js'
 import type { ThemePreset } from '../presets.js'
 import { tweakcnThemePresets } from '../tweakcn-presets.js'
+import { oklchToHex, parseColor } from './oklch.js'
 
 /**
  * Converts OKLCH color to HSL for preview
@@ -184,60 +185,29 @@ function convertOklchColor(color: string): string {
     return '#3b82f6' // fallback blue
   }
 
-  // Extract values from oklch(L C H) or oklch(L C H / A)
-  const match = color.match(/oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*[\d.]+%?)?\)/)
-  if (!match) {
+  // Gamut-mapped (chroma lowered, hue and lightness kept). The old conversion
+  // clipped each RGB channel instead, which shifted the hue of vivid colours.
+  const parsed = parseColor(color)
+  if (!parsed) {
     console.warn(`Invalid OKLCH format: ${color}`)
     return '#3b82f6' // fallback blue
   }
+  return oklchToHex(parsed)
+}
 
-  const [, l, c, h] = match
-  const lightness = parseFloat(l)
-  const chroma = parseFloat(c)
-  const hue = parseFloat(h)
-
-  // Convert OKLCH to linear RGB
-  // This is a simplified conversion - OKLCH->OKLab->Linear RGB->sRGB
-  const hueRad = (hue * Math.PI) / 180
-
-  // OKLab coordinates
-  const a = chroma * Math.cos(hueRad)
-  const b = chroma * Math.sin(hueRad)
-
-  // OKLab to linear RGB (simplified matrix multiplication)
-  const l_ = lightness + 0.3963377774 * a + 0.2158037573 * b
-  const m_ = lightness - 0.1055613458 * a - 0.0638541728 * b
-  const s_ = lightness - 0.0894841775 * a - 1.291485548 * b
-
-  const l3 = l_ * l_ * l_
-  const m3 = m_ * m_ * m_
-  const s3 = s_ * s_ * s_
-
-  let r = +4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3
-  let g = -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3
-  let bl = -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3
-
-  // Clamp to [0, 1]
-  r = Math.max(0, Math.min(1, r))
-  g = Math.max(0, Math.min(1, g))
-  bl = Math.max(0, Math.min(1, bl))
-
-  // Convert to sRGB (gamma correction)
-  const toSRGB = (c: number) => {
-    return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055
+/** Tokens tweakcn defines beyond the core set, kept on import (2.6). */
+function extraTokens(mode: Record<string, string | undefined>): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (let i = 1; i <= 5; i++) {
+    const v = mode[`chart-${i}`]
+    if (v) out[`chart${i}`] = convertOklchColor(v)
   }
-
-  r = toSRGB(r)
-  g = toSRGB(g)
-  bl = toSRGB(bl)
-
-  // Convert to HEX
-  const toHex = (c: number) => {
-    const hex = Math.round(c * 255).toString(16)
-    return hex.length === 1 ? '0' + hex : hex
+  for (const key of ['success', 'warning', 'info'] as const) {
+    if (mode[key]) out[key] = convertOklchColor(mode[key] as string)
+    const fg = mode[`${key}-foreground`]
+    if (fg) out[`${key}Foreground`] = convertOklchColor(fg)
   }
-
-  return `#${toHex(r)}${toHex(g)}${toHex(bl)}`
+  return out
 }
 
 /**
@@ -284,6 +254,7 @@ export function convertTweakCNPreset(extended: ExtendedThemePreset): ThemePreset
     border: convertOklchColor(light.border),
     input: convertOklchColor(light.input),
     ring: convertOklchColor(light.ring),
+    ...extraTokens(light as unknown as Record<string, string | undefined>),
   }
 
   // Convert dark mode colors
@@ -307,6 +278,7 @@ export function convertTweakCNPreset(extended: ExtendedThemePreset): ThemePreset
     border: convertOklchColor(dark.border),
     input: convertOklchColor(dark.input),
     ring: convertOklchColor(dark.ring),
+    ...extraTokens(dark as unknown as Record<string, string | undefined>),
   }
 
   // Generate preview colors

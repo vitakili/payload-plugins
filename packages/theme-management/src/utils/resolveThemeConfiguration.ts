@@ -10,6 +10,8 @@ import type { ThemeTypographyPreset } from '../presets.js'
 import { allThemePresets } from '../presets.js'
 import type { Mode, ThemeDefaults } from '../providers/Theme/types.js'
 import { themeIsValid } from '../providers/Theme/types.js'
+import { resolveCustomFonts, type CustomFont } from './customFonts.js'
+import { toPx, type DesignSystemInput } from './designScale.js'
 
 /**
  * Generic theme configuration structure that matches Payload's generated types
@@ -166,6 +168,10 @@ export interface ResolvedThemeConfiguration {
   typographyOverridden?: boolean
   visualEffects?: ResolvedVisualEffects | null
   componentStyles?: ResolvedComponentStyles | null
+  /** Inputs of the derived design tokens (type and space scales, elevation, motion). */
+  designSystem?: DesignSystemInput
+  /** Uploaded font faces, already checked for safe CSS. */
+  customFonts?: CustomFont[]
 }
 
 export const DEFAULT_THEME_CONFIGURATION: ResolvedThemeConfiguration = {
@@ -268,8 +274,8 @@ export function resolveThemeConfiguration(
     : DEFAULT_THEME_CONFIGURATION.fontScale
   const resolvedSpacing = isSpacing(spacing)
     ? spacing
-    : ((typeof spacing === 'string' && LEGACY_SPACING_ALIASES[spacing]) ||
-      DEFAULT_THEME_CONFIGURATION.spacing)
+    : (typeof spacing === 'string' && LEGACY_SPACING_ALIASES[spacing]) ||
+      DEFAULT_THEME_CONFIGURATION.spacing
   const resolvedAnimationLevel = resolveAnimationLevel(animationLevel)
   const resolvedAllowToggle =
     typeof allowColorModeToggle === 'boolean'
@@ -316,7 +322,8 @@ export function resolveThemeConfiguration(
   const typographyWithFonts: ThemeTypographyPreset | null = resolvedTypography
     ? {
         ...resolvedTypography,
-        fontFamily: normalizeFontStack(resolvedTypography.fontFamily) ?? resolvedTypography.fontFamily,
+        fontFamily:
+          normalizeFontStack(resolvedTypography.fontFamily) ?? resolvedTypography.fontFamily,
         headingFamily:
           normalizeFontStack(resolvedTypography.headingFamily) ?? resolvedTypography.headingFamily,
       }
@@ -333,6 +340,29 @@ export function resolveThemeConfiguration(
   // Pass visualEffects and componentStyles through as-is (no normalization needed)
   const resolvedVisualEffects = visualEffects ?? null
   const resolvedComponentStyles = componentStyles ?? null
+
+  const loose = cfg as unknown as {
+    containerWidth?: string | null
+    typography?: {
+      typeScale?: string | null
+      measure?: string | null
+      textWrap?: boolean | null
+      tabularNumbers?: boolean | null
+    } | null
+    designSystem?: DesignSystemInput
+  }
+  const designSystem: DesignSystemInput = loose.designSystem ?? {
+    typeScale: loose.typography?.typeScale ?? null,
+    measure: loose.typography?.measure ?? null,
+    textWrap: loose.typography?.textWrap ?? null,
+    tabularNumbers: loose.typography?.tabularNumbers ?? null,
+    containerWidth: loose.containerWidth ?? null,
+    baseFontPx: toPx(typographyWithFonts?.baseFontSize),
+    spacing: resolvedSpacing,
+    shadowIntensity:
+      (resolvedVisualEffects as ResolvedVisualEffects | null)?.shadowIntensity ?? null,
+    animationLevel: resolvedAnimationLevel,
+  }
 
   return {
     theme: resolvedTheme,
@@ -351,6 +381,13 @@ export function resolveThemeConfiguration(
     typographyOverridden,
     visualEffects: resolvedVisualEffects,
     componentStyles: resolvedComponentStyles,
+    designSystem,
+    customFonts: resolveCustomFonts(
+      (cfg as unknown as { customFonts?: unknown; typography?: { customFonts?: unknown } | null })
+        .customFonts ??
+        (cfg as unknown as { typography?: { customFonts?: unknown } | null }).typography
+          ?.customFonts,
+    ),
   }
 }
 
@@ -390,8 +427,7 @@ function mergeTypography(
   }
 
   const result: ThemeTypographyPreset = {
-    fontFamily:
-      base?.fontFamily ?? fontFamilyFor('Inter')!,
+    fontFamily: base?.fontFamily ?? fontFamilyFor('Inter')!,
     headingFamily: base?.headingFamily ?? fontFamilyFor('Outfit')!,
     baseFontSize: toFontSizeCss(base?.baseFontSize) ?? '16px',
     lineHeight: base?.lineHeight ?? '1.6',
@@ -434,7 +470,9 @@ function mergeTypography(
       result.headingWeight = overrides.headingWeight
     }
 
-    const tracking = overrides.letterSpacing ? LETTER_SPACING_TO_CSS[overrides.letterSpacing] : undefined
+    const tracking = overrides.letterSpacing
+      ? LETTER_SPACING_TO_CSS[overrides.letterSpacing]
+      : undefined
     if (tracking !== undefined) {
       result.headingLetterSpacing = tracking
       result.headingTransform = overrides.letterSpacing === 'wider' ? 'uppercase' : 'none'

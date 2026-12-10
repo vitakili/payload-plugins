@@ -78,6 +78,11 @@ export interface PluginTranslations {
     seedLabel: string
     useColor: string
     imageError: string
+    neutralTint: string
+    neutralNone: string
+    neutralSubtle: string
+    neutralBrand: string
+    keepsBrand: string
   }
   accessibility: {
     title: string
@@ -85,6 +90,7 @@ export interface PluginTranslations {
     fix: string
     allGood: string
     noData: string
+    apcaHint: string
     pairs: {
       bodyText: string
       mutedText: string
@@ -185,6 +191,12 @@ export interface PluginTranslations {
     secondary: string
     footer: string
     viewport: string
+    vision: string
+    visionNormal: string
+    visionProtanopia: string
+    visionDeuteranopia: string
+    visionTritanopia: string
+    visionAchromatopsia: string
     nativeTitle: string
     nativeBody: string
     nativeOpen: string
@@ -278,12 +290,19 @@ const translations: Record<Language, PluginTranslations> = {
       seedLabel: 'Brand colour',
       useColor: 'Use colour',
       imageError: 'This image could not be read. Try a PNG, JPG or SVG file.',
+      neutralTint: 'Greys',
+      neutralNone: 'Pure grey',
+      neutralSubtle: 'Hint of the brand',
+      neutralBrand: 'Tinted',
+      keepsBrand: 'Your colour is used exactly as entered; text colours are adjusted until they are readable.',
     },
     accessibility: {
       title: 'Accessibility (WCAG contrast)',
       subtitle: 'Readability check of colour pairs in both modes. AA = 4.5:1.',
       fix: 'Fix',
       allGood: 'All pairs pass AA',
+      apcaHint:
+        'Lc is the APCA contrast WCAG 3 is likely to use: about 75 for body text, 60 for other text, 45 for large headings. Pass and fail follow WCAG 2 AA.',
       noData: 'No colours to evaluate.',
       pairs: {
         bodyText: 'Body text',
@@ -389,6 +408,12 @@ const translations: Record<Language, PluginTranslations> = {
       secondary: 'Secondary',
       footer: 'Footer',
       viewport: 'Device preview',
+      vision: 'Seen by',
+      visionNormal: 'Typical colour vision',
+      visionProtanopia: 'No red cones (protanopia)',
+      visionDeuteranopia: 'No green cones (deuteranopia, most common)',
+      visionTritanopia: 'No blue cones (tritanopia)',
+      visionAchromatopsia: 'No colour (achromatopsia)',
       nativeTitle: 'Preview on your real website',
       nativeBody: 'Live Preview shows every change on your own pages, with your content.',
       nativeOpen: 'Open Live Preview',
@@ -479,12 +504,19 @@ const translations: Record<Language, PluginTranslations> = {
       seedLabel: 'Barva značky',
       useColor: 'Použít barvu',
       imageError: 'Obrázek se nepodařilo načíst. Zkuste soubor PNG, JPG nebo SVG.',
+      neutralTint: 'Šedé tóny',
+      neutralNone: 'Čistě šedé',
+      neutralSubtle: 'Náznak značky',
+      neutralBrand: 'Tónované',
+      keepsBrand: 'Vaše barva se použije přesně tak, jak ji zadáte; barvy textu se upraví, aby byly čitelné.',
     },
     accessibility: {
       title: 'Přístupnost (WCAG kontrast)',
       subtitle: 'Kontrola čitelnosti barevných párů v obou režimech. AA = 4.5:1.',
       fix: 'Opravit',
       allGood: 'Vše vyhovuje AA',
+      apcaHint:
+        'Lc je kontrast APCA, se kterým nejspíš počítá WCAG 3: zhruba 75 pro běžný text, 60 pro ostatní text, 45 pro velké nadpisy. Vyhovuje/nevyhovuje se řídí WCAG 2 AA.',
       noData: 'Žádné barvy k vyhodnocení.',
       pairs: {
         bodyText: 'Tělo textu',
@@ -590,6 +622,12 @@ const translations: Record<Language, PluginTranslations> = {
       secondary: 'Sekundární',
       footer: 'Patička',
       viewport: 'Náhled zařízení',
+      vision: 'Jak to vidí',
+      visionNormal: 'Běžné barevné vidění',
+      visionProtanopia: 'Bez červených čípků (protanopie)',
+      visionDeuteranopia: 'Bez zelených čípků (deuteranopie, nejčastější)',
+      visionTritanopia: 'Bez modrých čípků (tritanopie)',
+      visionAchromatopsia: 'Bez barev (achromatopsie)',
       nativeTitle: 'Náhled na vašem skutečném webu',
       nativeBody: 'Živý náhled ukazuje každou změnu přímo na vašich stránkách s vaším obsahem.',
       nativeOpen: 'Otevřít živý náhled',
