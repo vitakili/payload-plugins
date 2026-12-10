@@ -195,6 +195,17 @@ describe('writing localizedSlugs', () => {
     expect((await read(page.id, 'cs', false)).localizedSlugs.cs.slug).toBe('hodnoceni')
   })
 
+  it('writes the document of a page saved with _status draft but no draft flag (seeders)', async () => {
+    // Payload writes the document itself here, and public reads use it.
+    const page = await create({ title: 'Ochrana údajů', _status: 'draft' })
+    const stored = (await payload.db.findOne({
+      collection: 'pages',
+      where: { id: { equals: page.id } },
+      locale: 'all',
+    })) as Doc
+    expect(stored.localizedSlugs.cs).toEqual({ slug: 'ochrana-udaju', fullPath: '/ochrana-udaju' })
+  })
+
   it('mirrors an app-owned nested fullPath as stored (the 1.x generateFromTitle bug)', async () => {
     const fields = payload.collections.legacy.config.fields.map((f: Doc) => f.name)
     expect(fields.filter((n: string) => n === 'slug')).toHaveLength(1)
