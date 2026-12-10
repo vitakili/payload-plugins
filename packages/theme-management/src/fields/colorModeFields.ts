@@ -236,7 +236,78 @@ export const darkModeDefaults: ColorPalette = {
   gradientTo: '#22d3ee',
 }
 
+/**
+ * Optional since 2.6: left empty, each is derived from the palette in OKLCH
+ * (see utils/colorTokens.ts), so existing themes get them without a save.
+ */
+const extraColorFieldDefinitions: Array<{ name: string; label: LocalizedText; description: LocalizedText }> = [
+  {
+    name: 'success',
+    label: { en: 'Success', cs: 'Úspěch' },
+    description: {
+      en: 'Confirmations ("Saved", "Booked"). Empty: a green that suits the palette.',
+      cs: 'Potvrzení („Uloženo“, „Zarezervováno“). Prázdné: zelená laděná k paletě.',
+    },
+  },
+  {
+    name: 'successForeground',
+    label: { en: 'Text on success', cs: 'Text na úspěchu' },
+    description: { en: 'Empty: black or white, whichever reads better.', cs: 'Prázdné: černá nebo bílá podle čitelnosti.' },
+  },
+  {
+    name: 'warning',
+    label: { en: 'Warning', cs: 'Upozornění' },
+    description: {
+      en: 'Notices that need attention. Empty: an amber that suits the palette.',
+      cs: 'Upozornění, která chtějí pozornost. Prázdné: jantarová laděná k paletě.',
+    },
+  },
+  {
+    name: 'warningForeground',
+    label: { en: 'Text on warning', cs: 'Text na upozornění' },
+    description: { en: 'Empty: black or white, whichever reads better.', cs: 'Prázdné: černá nebo bílá podle čitelnosti.' },
+  },
+  {
+    name: 'info',
+    label: { en: 'Information', cs: 'Informace' },
+    description: { en: 'Neutral notices and tips. Empty: a calm blue.', cs: 'Neutrální oznámení a tipy. Prázdné: klidná modrá.' },
+  },
+  {
+    name: 'infoForeground',
+    label: { en: 'Text on information', cs: 'Text na informaci' },
+    description: { en: 'Empty: black or white, whichever reads better.', cs: 'Prázdné: černá nebo bílá podle čitelnosti.' },
+  },
+  ...[1, 2, 3, 4, 5].map((i) => ({
+    name: `chart${i}`,
+    label: { en: `Chart colour ${i}`, cs: `Barva grafu ${i}` },
+    description:
+      i === 1
+        ? {
+            en: 'Series colours for charts. Empty: your brand colour, then four hues spread evenly at the same lightness.',
+            cs: 'Barvy řad v grafech. Prázdné: barva značky a čtyři rovnoměrně rozložené odstíny stejné světlosti.',
+          }
+        : { en: 'Empty: derived from the palette.', cs: 'Prázdné: odvozeno z palety.' },
+  })),
+]
+
 function createColorFields(defaults: ColorPalette): Field[] {
+  return [...createBaseColorFields(defaults), ...createExtraColorFields()]
+}
+
+function createExtraColorFields(): Field[] {
+  return extraColorFieldDefinitions.map(({ name, label, description }) => ({
+    name,
+    type: 'text',
+    label,
+    validate: validateCssValue,
+    admin: {
+      components: { Field: themeColorPickerComponentPath },
+      description,
+    },
+  }))
+}
+
+function createBaseColorFields(defaults: ColorPalette): Field[] {
   return colorFieldDefinitions.map(({ name, label, description }) => ({
     name,
     type: 'text',

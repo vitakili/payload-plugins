@@ -6,6 +6,7 @@ import {
   Monitor,
   Moon,
   Smartphone,
+  Eye,
   Sparkles,
   Sun,
   Tablet,
@@ -278,6 +279,8 @@ export default function AppearancePreviewField() {
   const site = translations.preview
   const [mode, setMode] = useState<Mode>('light')
   const [device, setDevice] = useState<DevicePreviewId>(DEFAULT_DEVICE_PREVIEW_ID)
+  const [vision, setVision] = useState<VisionMode>('normal')
+  const visionId = useId()
   const uid = useId().replace(/[:]/g, '')
   const nativePreview = useNativeLivePreview()
 
@@ -595,6 +598,35 @@ export default function AppearancePreviewField() {
               )
             })}
           </div>
+          {/* Colour-vision simulation: a palette that relies on red vs green
+              alone fails one man in twelve. */}
+          <label
+            htmlFor={visionId}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--theme-elevation-700)' }}
+          >
+            <Eye size={13} aria-hidden />
+            <span>{t.vision}</span>
+            <select
+              id={visionId}
+              value={vision}
+              onChange={(e) => setVision(e.target.value as VisionMode)}
+              style={{
+                minHeight: '28px',
+                borderRadius: '8px',
+                border: '1px solid var(--theme-elevation-200)',
+                background: 'var(--theme-elevation-0)',
+                color: 'var(--theme-elevation-800)',
+                fontSize: '12px',
+                padding: '2px 6px',
+              }}
+            >
+              <option value="normal">{t.visionNormal}</option>
+              <option value="deuteranopia">{t.visionDeuteranopia}</option>
+              <option value="protanopia">{t.visionProtanopia}</option>
+              <option value="tritanopia">{t.visionTritanopia}</option>
+              <option value="achromatopsia">{t.visionAchromatopsia}</option>
+            </select>
+          </label>
         </div>
       </div>
 
@@ -623,8 +655,10 @@ export default function AppearancePreviewField() {
           color: palette.foreground,
           fontFamily: typography.bodyFont,
           lineHeight: typography.lineHeight,
+          filter: vision === 'normal' ? undefined : `url(#${visionFilterId(visionId, vision)})`,
         }}
       >
+        <VisionFilters idBase={visionId} />
         <nav style={nav}>
           <span style={{ fontWeight: 700, fontSize: '13px' }}>{site.siteTitle}</span>
           <span style={{ display: 'flex', gap: '14px', fontSize: '12px', opacity: 0.85 }}>
@@ -706,5 +740,35 @@ export default function AppearancePreviewField() {
 
       </div>
     </div>
+  )
+}
+
+type VisionMode = 'normal' | 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'
+
+const visionFilterId = (base: string, mode: VisionMode) =>
+  `${base.replace(/[^a-zA-Z0-9_-]/g, '')}-${mode}`
+
+/**
+ * Colour-vision deficiency matrices (Machado, Oliveira & Fernandes 2009,
+ * severity 1.0, applied in linear RGB) and a luminance-only matrix.
+ */
+const VISION_MATRICES: Record<Exclude<VisionMode, 'normal'>, string> = {
+  protanopia: '0.152 1.053 -0.205 0 0  0.115 0.786 0.099 0 0  -0.004 -0.048 1.052 0 0  0 0 0 1 0',
+  deuteranopia: '0.367 0.861 -0.228 0 0  0.280 0.673 0.047 0 0  -0.012 0.043 0.969 0 0  0 0 0 1 0',
+  tritanopia: '1.256 -0.077 -0.179 0 0  -0.078 0.931 0.148 0 0  0.005 0.691 0.304 0 0  0 0 0 1 0',
+  achromatopsia: '0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0',
+}
+
+function VisionFilters({ idBase }: { idBase: string }) {
+  return (
+    <svg aria-hidden width="0" height="0" style={{ position: 'absolute' }}>
+      <defs>
+        {(Object.keys(VISION_MATRICES) as Array<keyof typeof VISION_MATRICES>).map((mode) => (
+          <filter key={mode} id={visionFilterId(idBase, mode)} colorInterpolationFilters="linearRGB">
+            <feColorMatrix type="matrix" values={VISION_MATRICES[mode]} />
+          </filter>
+        ))}
+      </defs>
+    </svg>
   )
 }

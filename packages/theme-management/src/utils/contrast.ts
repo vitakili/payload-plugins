@@ -1,4 +1,5 @@
 import Color from 'color'
+import { apcaContrast, parseColor } from './oklch.js'
 
 /**
  * WCAG contrast & accessibility helpers shared by the admin colour picker and
@@ -126,6 +127,17 @@ export interface ContrastPairResult {
   passes: boolean
   /** Nearest accessible foreground (hex) when the pair fails AA, else null. */
   suggestion: string | null
+  /**
+   * APCA lightness contrast (Lc), for information: the model WCAG 3 drafts
+   * use. Pass/fail stays WCAG 2 AA, which is what the law refers to.
+   */
+  apca: number | null
+}
+
+function apcaFor(foreground: string, background: string): number | null {
+  const fg = parseColor(foreground) ?? parseColor(cssColorToHex(foreground) ?? '')
+  const bg = parseColor(background) ?? parseColor(cssColorToHex(background) ?? '')
+  return fg && bg ? apcaContrast(fg, bg) : null
 }
 
 /**
@@ -172,6 +184,7 @@ export function auditThemePalette(colors: AuditColors, target = 4.5): ContrastPa
       level: getWcagLevel(ratio),
       passes,
       suggestion: passes ? null : suggestAccessibleColor(foreground, background, target),
+      apca: apcaFor(foreground, background),
     })
   }
 

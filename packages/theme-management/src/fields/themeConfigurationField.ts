@@ -12,6 +12,7 @@ import { allThemePresets } from '../presets.js'
 import { getTranslations } from '../translations.js'
 import { validateCssValue } from '../utils/cssSafety.js'
 import { darkModeField, lightModeField } from './colorModeFields.js'
+import { CONTRAST_ACK_FIELD, checkNewContrastFailures } from './contrastGuard.js'
 
 interface ThemeConfigurationFieldOptions {
   themePresets: ThemePreset[]
@@ -926,6 +927,22 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
         },
       },
       {
+        // Not stored: it answers one save. See checkNewContrastFailures.
+        name: CONTRAST_ACK_FIELD,
+        type: 'checkbox',
+        virtual: true,
+        label: {
+          en: 'Save even though some text is hard to read',
+          cs: 'Uložit, i když je některý text špatně čitelný',
+        },
+        admin: {
+          description: {
+            en: 'Only needed when this save would make text harder to read than it was. The contrast check above shows which pairs and offers a fix.',
+            cs: 'Potřeba jen tehdy, když by toto uložení zhoršilo čitelnost textu. Kontrola kontrastu výše ukáže které dvojice a nabídne opravu.',
+          },
+        },
+      },
+      {
         name: 'themeExport',
         type: 'ui',
         admin: {
@@ -1103,6 +1120,7 @@ export function createThemeConfigurationField(options: ThemeConfigurationFieldOp
           className: 'tm-appearance',
           hideGutter: true,
         },
+        hooks: { beforeValidate: [checkNewContrastFailures] },
         fields: [previewField, { type: 'tabs', tabs }],
       },
     ],

@@ -83,14 +83,14 @@ describe('TweakCN Theme Compatibility', () => {
 
       if (!realEstateGold || !firstTweakcn) return
 
-      // Both should have the same color keys
+      // A tweakcn preset carries every core key a hand-written one has. Since
+      // 2.6 it may carry more (chart and status colours are kept on import).
       const realEstateKeys = Object.keys(realEstateGold.lightMode ?? {}).sort()
-      const tweakcnKeys = Object.keys(firstTweakcn.lightMode ?? {}).sort()
+      const tweakcnKeys = Object.keys(firstTweakcn.lightMode ?? {})
 
-      console.log('Real Estate Gold lightMode keys:', realEstateKeys)
-      console.log('TweakCN lightMode keys:', tweakcnKeys)
-
-      expect(tweakcnKeys).toEqual(realEstateKeys)
+      expect(tweakcnKeys).toEqual(expect.arrayContaining(realEstateKeys))
+      const extra = tweakcnKeys.filter((k) => !realEstateKeys.includes(k))
+      extra.forEach((k) => expect(k).toMatch(/^(chart[1-5]|(success|warning|info)(Foreground)?)$/))
     })
 
     it('should have valid color values (HEX format like Real Estate Gold)', () => {

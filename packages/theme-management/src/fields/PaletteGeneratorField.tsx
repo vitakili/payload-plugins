@@ -15,6 +15,7 @@ import {
   extractDominantColors,
   generatePaletteFromColor,
   type GeneratedColorMode,
+  type NeutralTint,
 } from '../utils/generatePalette.js'
 
 /**
@@ -37,6 +38,8 @@ export default function PaletteGeneratorField() {
   const [swatches, setSwatches] = useState<string[]>([])
   const [open, setOpen] = useState(false)
   const [imageError, setImageError] = useState(false)
+  const [neutralTint, setNeutralTint] = useState<NeutralTint>('subtle')
+  const tintLabelId = useId()
   const seedTouchedRef = useRef(false)
 
   // Follow the form's primary colour (e.g. after a preset is applied) until the
@@ -57,7 +60,7 @@ export default function PaletteGeneratorField() {
 
   const applyPalette = useCallback(() => {
     if (getAppearanceSession().locks.colors) return
-    const palette = generatePaletteFromColor(seed)
+    const palette = generatePaletteFromColor(seed, { neutralTint })
     const writer = createBulkWriter(formFields, dispatchFields)
     ;(['lightMode', 'darkMode'] as const).forEach((mode) => {
       const colors = palette[mode]
@@ -69,7 +72,7 @@ export default function PaletteGeneratorField() {
     // would keep the Save button disabled after generating a palette.
     setModified(true)
     writer.commit('palette', `${appearanceT.generatedPalette} ${seed}`)
-  }, [seed, formFields, dispatchFields, setModified, appearanceT.generatedPalette])
+  }, [seed, neutralTint, formFields, dispatchFields, setModified, appearanceT.generatedPalette])
 
   const handleFile = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -170,6 +173,36 @@ export default function PaletteGeneratorField() {
           ) : null}
         </div>
 
+        {/* Neutral tint */}
+        <div style={{ display: 'grid', gap: '6px' }}>
+          <span id={tintLabelId} style={{ fontSize: '12px', fontWeight: 600, color: 'var(--theme-elevation-700)' }}>
+            {t.neutralTint}
+          </span>
+          <div role="radiogroup" aria-labelledby={tintLabelId} style={{ display: 'grid', gap: '4px' }}>
+            {(
+              [
+                ['none', t.neutralNone],
+                ['subtle', t.neutralSubtle],
+                ['brand', t.neutralBrand],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}
+              >
+                <input
+                  type="radio"
+                  name={tintLabelId}
+                  value={value}
+                  checked={neutralTint === value}
+                  onChange={() => setNeutralTint(value)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </div>
+
         {/* Actions */}
         <div style={{ display: 'grid', gap: '8px' }}>
           <button
@@ -226,7 +259,7 @@ export default function PaletteGeneratorField() {
             id={lockNoteId}
             style={{ fontSize: '12px', color: 'var(--theme-elevation-600)', maxWidth: '200px' }}
           >
-            {colorsLocked ? appearanceT.colorsLocked : t.hint}
+            {colorsLocked ? appearanceT.colorsLocked : `${t.hint} ${t.keepsBrand}`}
           </div>
         </div>
       </div>

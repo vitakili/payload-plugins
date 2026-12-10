@@ -175,6 +175,13 @@ export default function AccessibilityAuditField() {
                 >
                   {r.ratio}:1
                 </span>
+                {r.apca != null ? (
+                  <span
+                    style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--theme-elevation-600)' }}
+                  >
+                    Lc {Math.round(r.apca)}
+                  </span>
+                ) : null}
                 <span
                   style={{
                     display: 'inline-flex',
@@ -239,7 +246,7 @@ export default function AccessibilityAuditField() {
         {t.title}
       </div>
       <div style={{ fontSize: '12px', color: 'var(--theme-elevation-600)', marginBottom: '12px' }}>
-        {t.subtitle}
+        {t.subtitle} {t.apcaHint}
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
